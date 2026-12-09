@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
 import { View, Text, Animated, StyleSheet, Easing } from 'react-native';
+import { fitToWidth, SLIDING_HEADER_FIT } from '@iching-kt/core';
 import type { EarthlyBranch } from '@iching-kt/provider-time';
 
 interface BranchDisplayInfo {
@@ -70,6 +71,9 @@ export function SlidingHourHeader({ branch, getBranchInfo, hideOriginRef, textCo
     prevBranchRef.current = branch;
   }, [branch, slideAnim]);
 
+  // The header's height and its hero glyph come from the width it is given (#903): 200 dp
+  // and a 96 dp shichen on the 350 dp a 390 dp phone leaves it, and proportional either side.
+  const { size: height, scale: k } = fitToWidth(containerWidth, SLIDING_HEADER_FIT);
   const slotWidth = containerWidth / 3;
 
   const renderSlot = (slot: number) => {
@@ -128,20 +132,20 @@ export function SlidingHourHeader({ branch, getBranchInfo, hideOriginRef, textCo
           },
         ]}
       >
-        <Text style={[styles.chinese, { color: textColor }]}>{info.chinese}</Text>
+        <Text style={{ fontSize: 96 * k, fontWeight: '200', color: textColor }}>{info.chinese}</Text>
         {!hideOriginRef && (
           <Animated.View style={{ opacity: pinyinOp }}>
-            <Text style={[styles.pinyin, { color: textSecondaryColor }]}>{info.pinyin} shí</Text>
+            <Text style={{ fontSize: 18 * k, fontStyle: 'italic', color: textSecondaryColor }}>{info.pinyin} shí</Text>
           </Animated.View>
         )}
-        <Text style={[styles.animal, { color: textColor }]}>{info.animal}</Text>
+        <Text style={{ fontSize: 28 * k, fontWeight: '600', marginBottom: 8 * k, color: textColor }}>{info.animal}</Text>
       </Animated.View>
     );
   };
 
   return (
     <View
-      style={styles.container}
+      style={[styles.container, { height }]}
       onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
     >
       {containerWidth > 0 && SLOTS.map(renderSlot)}
@@ -149,10 +153,11 @@ export function SlidingHourHeader({ branch, getBranchInfo, hideOriginRef, textCo
   );
 }
 
+// Only what the width does not decide lives here; the height and every glyph come from
+// `SLIDING_HEADER_FIT` (#903).
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    height: 200,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
@@ -163,18 +168,5 @@ const styles = StyleSheet.create({
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  chinese: {
-    fontSize: 96,
-    fontWeight: '200',
-  },
-  pinyin: {
-    fontSize: 18,
-    fontStyle: 'italic',
-  },
-  animal: {
-    fontSize: 28,
-    fontWeight: '600',
-    marginBottom: 8,
   },
 });

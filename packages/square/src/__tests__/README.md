@@ -43,6 +43,9 @@ npx vitest run --coverage
 - **Edge Cases**: Handles missing data gracefully
 - **Board cards**: Compact CardView miniatures (`*CardView.test.tsx`) — active
   highlighting from frozen situations, and adopted `inputData` precedence
+- **Board sizes**: `layout.test.ts` pins the geometry each board derives from its
+  measured width; `responsive.test.tsx` drives the layout event and reads the sizes
+  the four views render at 320 dp, at their reference width and at 1024 dp (#903)
 
 ---
 

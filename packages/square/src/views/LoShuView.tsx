@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { KnowletContext, ActionableElement, getThemeColors, getAbstractColors, inkOn } from '@iching-kt/core';
 import type { EarthlyBranch } from '@iching-kt/provider-solar-time';
 import { resolveActiveBranch } from '../cards/situationInputs';
+import { loShuGeometry } from '../layout';
 
 interface Props {
   context: KnowletContext;
@@ -50,6 +52,9 @@ const ELEMENT_TO_KEY: Record<string, 'water' | 'wood' | 'fire' | 'earth' | 'meta
 };
 
 export function LoShuView({ context }: Props) {
+  const [containerWidth, setContainerWidth] = useState(0);
+  const g = loShuGeometry(containerWidth);
+  const k = g.scale;
   const currentBranch = resolveActiveBranch(context);
   const activeLoshu = currentBranch ? BRANCH_TO_LOSHU[currentBranch] : undefined;
   const colors = getThemeColors(context.colorScheme);
@@ -71,15 +76,18 @@ export function LoShuView({ context }: Props) {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Text style={[styles.title, { color: colors.text }]}>
+    <View
+      style={[styles.container, { backgroundColor: colors.background }]}
+      onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
+    >
+      <Text style={[styles.title, { fontSize: 24 * k, marginBottom: 4 * k, color: colors.text }]}>
         {context.language === 'es' ? 'Cuadrado Lo Shu' : 'Lo Shu Square'}
       </Text>
-      <Text style={[styles.subtitle, { color: colors.textSecondary }]}>洛書</Text>
+      <Text style={{ fontSize: 14 * k, marginBottom: 24 * k, color: colors.textSecondary }}>洛書</Text>
 
-      <View style={styles.grid}>
+      <View style={{ gap: g.gap }}>
         {LO_SHU_GRID.map((row, rowIdx) => (
-          <View key={rowIdx} style={styles.row}>
+          <View key={rowIdx} style={[styles.row, { gap: g.gap }]}>
             {row.map((num) => {
               const info = LO_SHU_TRIGRAMS[num];
               const isActive = num === activeLoshu;
@@ -100,15 +108,15 @@ export function LoShuView({ context }: Props) {
                   activeColor={bgColor}
                   colorScheme={context.colorScheme}
                   disabled={num === 5}
-                  style={styles.cell}
+                  style={[styles.cell, { width: g.cell, height: g.cell }]}
                 >
-                  <Text style={[styles.trigram, { color: isActive ? activeInk : colors.text }]}>
+                  <Text style={{ fontSize: g.trigram, marginBottom: 4 * k, color: isActive ? activeInk : colors.text }}>
                     {info.trigram}
                   </Text>
-                  <Text style={[styles.number, { color: isActive ? activeInk : colors.text }]}>
+                  <Text style={{ fontSize: g.number, fontWeight: '600', color: isActive ? activeInk : colors.text }}>
                     {num}
                   </Text>
-                  <Text style={[styles.direction, { color: isActive ? activeInk : colors.textSecondary }]}>
+                  <Text style={{ fontSize: g.direction, marginTop: 2 * k, color: isActive ? activeInk : colors.textSecondary }}>
                     {info.direction}
                   </Text>
                 </ActionableElement>
@@ -119,8 +127,13 @@ export function LoShuView({ context }: Props) {
       </View>
 
       {currentBranch && (
-        <View style={[styles.legend, { backgroundColor: colors.surfaceSecondary }]}>
-          <Text style={[styles.legendText, { color: colors.text }]}>
+        <View style={{
+          marginTop: 24 * k,
+          padding: 12 * k,
+          borderRadius: 8 * k,
+          backgroundColor: colors.surfaceSecondary,
+        }}>
+          <Text style={{ fontSize: 14 * k, color: colors.text }}>
             {context.language === 'es' ? 'Hora actual: ' : 'Current hour: '}
             {currentBranch} ({activeLoshu})
           </Text>
@@ -130,6 +143,8 @@ export function LoShuView({ context }: Props) {
   );
 }
 
+// Only what the width does not decide lives here; every size the board draws comes from
+// `loShuGeometry` (#903).
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -138,45 +153,13 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   title: {
-    fontSize: 24,
     fontWeight: '600',
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 14,
-    marginBottom: 24,
-  },
-  grid: {
-    gap: 8,
   },
   row: {
     flexDirection: 'row',
-    gap: 8,
   },
   cell: {
-    width: 90,
-    height: 90,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  trigram: {
-    fontSize: 28,
-    marginBottom: 4,
-  },
-  number: {
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  direction: {
-    fontSize: 11,
-    marginTop: 2,
-  },
-  legend: {
-    marginTop: 24,
-    padding: 12,
-    borderRadius: 8,
-  },
-  legendText: {
-    fontSize: 14,
   },
 });

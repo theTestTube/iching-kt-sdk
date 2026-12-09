@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { getThemeColors } from './theme';
+import { scaleStyles } from './scale';
 import type { CardStyle, ColorScheme } from './types';
 
 /** Fixed outer dimensions per card grammar. KnowletCard applies these to its press box. */
@@ -20,6 +21,8 @@ export interface CardFrameProps {
   colorScheme: ColorScheme;
   /** The knowlet's CardView (or fallback) — rendered as the card body. */
   children: React.ReactNode;
+  /** Screen-scale factor (#902). `1` leaves the chrome unchanged. */
+  scale?: number;
 }
 
 /**
@@ -35,16 +38,18 @@ export interface CardFrameProps {
  * corners and press behaviour; CardFrame lays out only the interior. KnowletCard
  * sizes the outer box via CARD_FRAME_DIMENSIONS.
  */
-export function CardFrame({ variant, name, icon, colorScheme, children }: CardFrameProps) {
+export function CardFrame({ variant, name, icon, colorScheme, children, scale = 1 }: CardFrameProps) {
   const colors = getThemeColors(colorScheme);
+  // At scale 1 the module styles are used as they are, so the rendered tree is unchanged.
+  const s = useMemo(() => (scale === 1 ? styles : scaleStyles(styles, scale)), [scale]);
 
   if (variant === 'album') {
     return (
-      <View style={styles.fill}>
-        <View style={styles.albumBody}>{children}</View>
-        <View style={[styles.albumOverlay, { backgroundColor: colors.background + 'CC' }]}>
-          <Text style={[styles.overlayIcon, { color: colors.textSecondary }]}>{icon}</Text>
-          <Text style={[styles.overlayName, { color: colors.text }]} numberOfLines={1}>
+      <View style={s.fill}>
+        <View style={s.albumBody}>{children}</View>
+        <View style={[s.albumOverlay, { backgroundColor: colors.background + 'CC' }]}>
+          <Text style={[s.overlayIcon, { color: colors.textSecondary }]}>{icon}</Text>
+          <Text style={[s.overlayName, { color: colors.text }]} numberOfLines={1}>
             {name}
           </Text>
         </View>
@@ -54,14 +59,14 @@ export function CardFrame({ variant, name, icon, colorScheme, children }: CardFr
 
   // tiles (default)
   return (
-    <View style={styles.fill}>
-      <View style={[styles.tileHeader, { borderBottomColor: colors.border }]}>
-        <Text style={[styles.headerIcon, { color: colors.textSecondary }]}>{icon}</Text>
-        <Text style={[styles.headerName, { color: colors.text }]} numberOfLines={1}>
+    <View style={s.fill}>
+      <View style={[s.tileHeader, { borderBottomColor: colors.border }]}>
+        <Text style={[s.headerIcon, { color: colors.textSecondary }]}>{icon}</Text>
+        <Text style={[s.headerName, { color: colors.text }]} numberOfLines={1}>
           {name}
         </Text>
       </View>
-      <View style={styles.tileBody}>{children}</View>
+      <View style={s.tileBody}>{children}</View>
     </View>
   );
 }

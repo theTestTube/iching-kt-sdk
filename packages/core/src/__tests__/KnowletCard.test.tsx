@@ -160,4 +160,35 @@ describe('KnowletCard', () => {
     expect(getByTestId('album-body')).toBeTruthy();
     expect(getByText('Test Knowlet')).toBeTruthy();
   });
+
+  it('scales its footprint, radius and frame type from context.scale (#902)', () => {
+    const knowlet = makeKnowlet();
+    const { container } = render(
+      <KnowletCard knowlet={knowlet} context={{ ...mockContext, scale: 2 }} />,
+    );
+    const box = cardBox(container);
+
+    expect(box.style.width).toBe('200px');
+    expect(box.style.height).toBe('200px');
+    expect(box.style.borderTopLeftRadius).toBe('28px');
+  });
+
+  it('leaves the footprint unchanged at scale 1 (#902)', () => {
+    const knowlet = makeKnowlet();
+    const { container } = render(
+      <KnowletCard knowlet={knowlet} context={{ ...mockContext, scale: 1 }} />,
+    );
+    const box = cardBox(container);
+
+    expect(box.style.width).toBe('100px');
+    expect(box.style.height).toBe('100px');
+    expect(box.style.borderTopLeftRadius).toBe('14px');
+  });
 });
+
+/** The press box react-native-web renders from ActionableElement's style. */
+function cardBox(container: HTMLElement): HTMLElement {
+  const box = container.querySelector('[role="button"] > div');
+  if (!box) throw new Error('card press box not rendered');
+  return box as HTMLElement;
+}

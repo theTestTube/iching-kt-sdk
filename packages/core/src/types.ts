@@ -119,6 +119,12 @@ export interface KnowletContext {
   inputData?: { type: OutputType; value: unknown };
   /** User's preferred card visual grammar for the boards panel (defaults to `tiles`). */
   cardStyle?: CardStyle;
+  /**
+   * Screen-scale factor for the current window (#902). `1` (the default) leaves the
+   * rendered tree unchanged; a value above it multiplies card dimensions, radii, type
+   * and spacing. Optional so a third-party knowlet reading this context keeps working.
+   */
+  scale?: number;
 }
 
 /** Props for a knowlet's compact card view */

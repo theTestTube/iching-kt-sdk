@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Text, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { ActionableElement } from './ActionableElement';
 import { CardFrame, CARD_FRAME_DIMENSIONS } from './CardFrame';
 import { getThemeColors } from './theme';
+import { scaleStyles, scaleValue } from './scale';
 import type { Knowlet, KnowletContext, KnowletCardViewProps } from './types';
 
 export interface KnowletCardProps {
@@ -46,6 +47,9 @@ export function KnowletCard({
   const icon = meta.icon ?? '☯';
   const cardStyle = context.cardStyle ?? 'tiles';
   const dims = CARD_FRAME_DIMENSIONS[cardStyle];
+  const scale = context.scale ?? 1;
+  // At scale 1 the module styles are used as they are, so the rendered tree is unchanged.
+  const s = useMemo(() => (scale === 1 ? styles : scaleStyles(styles, scale)), [scale]);
 
   const handlePress = onPress
     ? () => onPress(meta.id)
@@ -59,7 +63,7 @@ export function KnowletCard({
   const body = knowlet.CardView ? (
     <knowlet.CardView context={context} compact={compact} hexagramData={hexagramData} />
   ) : (
-    <Text style={styles.fallbackIcon}>{icon}</Text>
+    <Text style={s.fallbackIcon}>{icon}</Text>
   );
 
   return (
@@ -72,11 +76,21 @@ export function KnowletCard({
       defaultColor={colors.surface}
       colorScheme={context.colorScheme}
       style={[
-        { width: dims.width, height: dims.height, borderRadius: dims.borderRadius },
+        {
+          width: scaleValue(dims.width, scale),
+          height: scaleValue(dims.height, scale),
+          borderRadius: scaleValue(dims.borderRadius, scale),
+        },
         style,
       ]}
     >
-      <CardFrame variant={cardStyle} name={name} icon={icon} colorScheme={context.colorScheme}>
+      <CardFrame
+        variant={cardStyle}
+        name={name}
+        icon={icon}
+        colorScheme={context.colorScheme}
+        scale={scale}
+      >
         {body}
       </CardFrame>
     </ActionableElement>

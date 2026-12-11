@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { KnowletContext, ActionableElement, getThemeColors, getAbstractColors, inkOn } from '@iching-kt/core';
 import { resolveActiveBranch } from '../cards/situationInputs';
 import type { EarthlyBranch } from '@iching-kt/provider-time';
+import { heTuGeometry } from '../layout';
 
 interface Props {
   context: KnowletContext;
@@ -52,6 +54,9 @@ export function getActiveElement(branch?: EarthlyBranch): string | undefined {
 }
 
 export function HeTuView({ context }: Props) {
+  const [containerWidth, setContainerWidth] = useState(0);
+  const g = heTuGeometry(containerWidth);
+  const k = g.scale;
   const currentBranch = resolveActiveBranch(context);
   const activeElement = getActiveElement(currentBranch);
   const colors = getThemeColors(context.colorScheme);
@@ -84,17 +89,25 @@ export function HeTuView({ context }: Props) {
         isActive={isActive}
         activeColor={activeColor}
         colorScheme={context.colorScheme}
-        style={styles.hetuElement}
+        style={{ width: g.element, height: g.element, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Text style={[styles.elementName, { color: colors.text }, isActive && { color: activeInk }]}>
+        <Text style={[{ fontSize: g.name, fontWeight: '600', color: colors.text }, isActive && { color: activeInk }]}>
           {context.language === 'es' ? data.nameEs : data.name}
         </Text>
-        <Text style={[styles.numbers, { color: colors.text }, isActive && { color: activeInk }]}>
+        <Text style={[{ fontSize: g.numbers, marginTop: 2 * k, color: colors.text }, isActive && { color: activeInk }]}>
           {data.inner} · {data.outer}
         </Text>
-        <View style={styles.dotsRow}>
+        <View style={[styles.dotsRow, { gap: g.dotGap, marginTop: 4 * k }]}>
           {Array(data.inner).fill(0).map((_, i) => (
-            <View key={i} style={[styles.dot, { backgroundColor: colors.text }, isActive && { backgroundColor: activeInk }]} />
+            <View
+              key={i}
+              style={{
+                width: g.dot,
+                height: g.dot,
+                borderRadius: g.dot / 2,
+                backgroundColor: isActive ? activeInk : colors.text,
+              }}
+            />
           ))}
         </View>
       </ActionableElement>
@@ -102,25 +115,33 @@ export function HeTuView({ context }: Props) {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Text style={[styles.title, { color: colors.text }]}>
+    <View
+      style={[styles.container, { backgroundColor: colors.background }]}
+      onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
+    >
+      <Text style={[styles.title, { fontSize: 24 * k, marginBottom: 4 * k, color: colors.text }]}>
         {context.language === 'es' ? 'Mapa del Río' : 'River Map'}
       </Text>
-      <Text style={[styles.subtitle, { color: colors.textSecondary }]}>河圖 He Tu</Text>
+      <Text style={{ fontSize: 14 * k, marginBottom: 24 * k, color: colors.textSecondary }}>河圖 He Tu</Text>
 
-      <View style={styles.diagram}>
-        <View style={styles.north}>{renderElement('water')}</View>
-        <View style={styles.middleRow}>
-          <View style={styles.west}>{renderElement('metal')}</View>
-          <View style={styles.centerPos}>{renderElement('earth')}</View>
-          <View style={styles.east}>{renderElement('wood')}</View>
+      <View style={{ alignItems: 'center', gap: g.gap }}>
+        <View style={styles.centered}>{renderElement('water')}</View>
+        <View style={[styles.middleRow, { gap: g.rowGap }]}>
+          <View style={styles.centered}>{renderElement('metal')}</View>
+          <View>{renderElement('earth')}</View>
+          <View style={styles.centered}>{renderElement('wood')}</View>
         </View>
-        <View style={styles.south}>{renderElement('fire')}</View>
+        <View style={styles.centered}>{renderElement('fire')}</View>
       </View>
 
       {currentBranch && activeElement && (
-        <View style={[styles.legend, { backgroundColor: colors.surfaceSecondary }]}>
-          <Text style={[styles.legendText, { color: colors.text }]}>
+        <View style={{
+          marginTop: 24 * k,
+          padding: 12 * k,
+          borderRadius: 8 * k,
+          backgroundColor: colors.surfaceSecondary,
+        }}>
+          <Text style={{ fontSize: 14 * k, color: colors.text }}>
             {context.language === 'es' ? 'Elemento activo: ' : 'Active element: '}
             {context.language === 'es'
               ? ELEMENTS[activeElement].nameEs
@@ -132,6 +153,8 @@ export function HeTuView({ context }: Props) {
   );
 }
 
+// Only what the width does not decide lives here; every size the cross draws comes from
+// `heTuGeometry` (#903).
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -140,61 +163,16 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   title: {
-    fontSize: 24,
     fontWeight: '600',
-    marginBottom: 4,
   },
-  subtitle: {
-    fontSize: 14,
-    marginBottom: 24,
-  },
-  diagram: {
+  centered: {
     alignItems: 'center',
-    gap: 16,
   },
-  north: { alignItems: 'center' },
   middleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 24,
-  },
-  west: {},
-  centerPos: {},
-  east: {},
-  south: { alignItems: 'center' },
-  hetuElement: {
-    width: 84,
-    height: 84,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  elementName: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  numbers: {
-    fontSize: 14,
-    marginTop: 2,
   },
   dotsRow: {
     flexDirection: 'row',
-    gap: 3,
-    marginTop: 4,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  yangDot: {
-    // backgroundColor set dynamically based on theme
-  },
-  legend: {
-    marginTop: 24,
-    padding: 12,
-    borderRadius: 8,
-  },
-  legendText: {
-    fontSize: 14,
   },
 });

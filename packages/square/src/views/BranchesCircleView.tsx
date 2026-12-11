@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { KnowletContext, ActionableElement, getThemeColors, getAbstractColors } from '@iching-kt/core';
 import { resolveActiveBranch } from '../cards/situationInputs';
 import type { EarthlyBranch } from '@iching-kt/provider-time';
 import { EARTHLY_BRANCHES } from '@iching-kt/provider-time';
 import { getSovereignHexagram, getHexagram } from '@iching-kt/data-hexagrams';
+import { branchesCircleGeometry } from '../layout';
 
 interface Props {
   context: KnowletContext;
@@ -24,9 +26,10 @@ export const BRANCH_INFO: Record<EarthlyBranch, { chinese: string; animal: strin
   hai: { chinese: '亥', animal: 'Pig', animalEs: 'Cerdo' },
 };
 
-const CIRCLE_RADIUS = 120;
-
 export function BranchesCircleView({ context }: Props) {
+  const [containerWidth, setContainerWidth] = useState(0);
+  const g = branchesCircleGeometry(containerWidth);
+  const k = g.scale;
   const currentBranch = resolveActiveBranch(context);
   const colors = getThemeColors(context.colorScheme);
   const abstractColors = getAbstractColors(context.colorScheme);
@@ -43,8 +46,8 @@ export function BranchesCircleView({ context }: Props) {
 
   const renderBranch = (branch: EarthlyBranch, index: number) => {
     const angle = (index * 30 - 90) * (Math.PI / 180);
-    const x = Math.cos(angle) * CIRCLE_RADIUS;
-    const y = Math.sin(angle) * CIRCLE_RADIUS;
+    const x = Math.cos(angle) * g.radius;
+    const y = Math.sin(angle) * g.radius;
 
     const info = BRANCH_INFO[branch];
     const sovereign = getSovereignHexagram(branch);
@@ -65,16 +68,16 @@ export function BranchesCircleView({ context }: Props) {
           onLongPress={() => handleLongPress(branch)}
           isActive={isActive}
           colorScheme={context.colorScheme}
-          style={styles.branchItem}
+          style={[styles.branchItem, { width: g.item, height: g.item, borderRadius: g.item / 2 }]}
           circular
         >
-          <Text style={[styles.hexagram, { color: isActive ? activeInk : colors.text }]}>
+          <Text style={{ fontSize: g.hexagram, color: isActive ? activeInk : colors.text }}>
             {hexagram?.unicode}
           </Text>
-          <Text style={[styles.chinese, { color: isActive ? activeInk : colors.text }]}>
+          <Text style={{ fontSize: g.chinese, fontWeight: '600', color: isActive ? activeInk : colors.text }}>
             {info.chinese}
           </Text>
-          <Text style={[styles.animal, { color: isActive ? activeInk : colors.textSecondary }]}>
+          <Text style={{ fontSize: g.animal, color: isActive ? activeInk : colors.textSecondary }}>
             {context.language === 'es' ? info.animalEs : info.animal}
           </Text>
         </ActionableElement>
@@ -86,18 +89,21 @@ export function BranchesCircleView({ context }: Props) {
   const currentHexagram = currentSovereign ? getHexagram(currentSovereign.hexagramNumber) : null;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Text style={[styles.title, { color: colors.text }]}>
+    <View
+      style={[styles.container, { backgroundColor: colors.background }]}
+      onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
+    >
+      <Text style={[styles.title, { fontSize: 24 * k, marginBottom: 4 * k, color: colors.text }]}>
         {context.language === 'es' ? 'Doce Ramas Terrestres' : 'Twelve Earthly Branches'}
       </Text>
-      <Text style={[styles.subtitle, { color: colors.textSecondary }]}>十二地支</Text>
+      <Text style={{ fontSize: 14 * k, marginBottom: 24 * k, color: colors.textSecondary }}>十二地支</Text>
 
-      <View style={styles.circleContainer}>
+      <View style={{ width: g.ring, height: g.ring, alignItems: 'center', justifyContent: 'center' }}>
         <View style={styles.centerInfo}>
           {currentHexagram && (
             <>
-              <Text style={[styles.centerHexagram, { color: colors.text }]}>{currentHexagram.unicode}</Text>
-              <Text style={[styles.centerNumber, { color: colors.textSecondary }]}>#{currentHexagram.number}</Text>
+              <Text style={{ fontSize: 48 * k, color: colors.text }}>{currentHexagram.unicode}</Text>
+              <Text style={{ fontSize: 14 * k, marginTop: 4 * k, color: colors.textSecondary }}>#{currentHexagram.number}</Text>
             </>
           )}
         </View>
@@ -105,18 +111,24 @@ export function BranchesCircleView({ context }: Props) {
       </View>
 
       {currentBranch && currentSovereign && (
-        <View style={[styles.legend, { backgroundColor: colors.surfaceSecondary }]}>
-          <Text style={[styles.legendTitle, { color: colors.textTertiary }]}>
+        <View style={{
+          marginTop: 24 * k,
+          padding: 16 * k,
+          borderRadius: 8 * k,
+          alignItems: 'center',
+          backgroundColor: colors.surfaceSecondary,
+        }}>
+          <Text style={[styles.legendTitle, { fontSize: 12 * k, marginBottom: 4 * k, color: colors.textTertiary }]}>
             {context.language === 'es' ? 'Hora actual' : 'Current hour'}
           </Text>
-          <Text style={[styles.legendText, { color: colors.text }]}>
+          <Text style={{ fontSize: 16 * k, fontWeight: '500', color: colors.text }}>
             {BRANCH_INFO[currentBranch].chinese} ({currentBranch}) - {
               context.language === 'es'
                 ? BRANCH_INFO[currentBranch].animalEs
                 : BRANCH_INFO[currentBranch].animal
             }
           </Text>
-          <Text style={[styles.legendPhase, { color: colors.textSecondary }]}>
+          <Text style={{ fontSize: 12 * k, marginTop: 4 * k, color: colors.textSecondary }}>
             {currentSovereign.phase === 'waxing'
               ? (context.language === 'es' ? 'Yang creciente' : 'Yang waxing')
               : (context.language === 'es' ? 'Yin creciente' : 'Yin waxing')}
@@ -128,6 +140,8 @@ export function BranchesCircleView({ context }: Props) {
   );
 }
 
+// Only what the width does not decide lives here; every size the ring draws comes from
+// `branchesCircleGeometry` (#903).
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -136,70 +150,22 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   title: {
-    fontSize: 24,
     fontWeight: '600',
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 14,
-    marginBottom: 24,
-  },
-  circleContainer: {
-    width: CIRCLE_RADIUS * 2 + 100,
-    height: CIRCLE_RADIUS * 2 + 100,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   centerInfo: {
     position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  centerHexagram: {
-    fontSize: 48,
-  },
-  centerNumber: {
-    fontSize: 14,
-    marginTop: 4,
-  },
   branchWrapper: {
     position: 'absolute',
   },
   branchItem: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  hexagram: {
-    fontSize: 18,
-  },
-  chinese: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  animal: {
-    fontSize: 8,
-  },
-  legend: {
-    marginTop: 24,
-    padding: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
   legendTitle: {
-    fontSize: 12,
     textTransform: 'uppercase',
     letterSpacing: 1,
-    marginBottom: 4,
-  },
-  legendText: {
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  legendPhase: {
-    fontSize: 12,
-    marginTop: 4,
   },
 });

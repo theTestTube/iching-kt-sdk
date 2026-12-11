@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
 import { View, Text, Animated, StyleSheet, Easing } from 'react-native';
+import { fitToWidth, SLIDING_HEADER_FIT } from '@iching-kt/core';
 import type { MoonPhaseId } from '@iching-kt/provider-moon-phase';
 import { PHASE_ORDER } from '@iching-kt/provider-moon-phase';
 import type { MoonPhaseInfo } from './data';
@@ -73,6 +74,9 @@ export function SlidingMoonHeader({ phaseId, getPhaseDisplay, hideOriginRef, tex
     prevPhaseRef.current = phaseId;
   }, [phaseId, slideAnim]);
 
+  // The header's height and its hero glyph come from the width it is given (#903): 200 dp
+  // and a 96 dp hero on the 350 dp a 390 dp phone leaves it, and proportional either side.
+  const { size: height, scale: k } = fitToWidth(containerWidth, SLIDING_HEADER_FIT);
   const slotWidth = containerWidth / 3;
 
   const renderSlot = (slot: number) => {
@@ -129,21 +133,21 @@ export function SlidingMoonHeader({ phaseId, getPhaseDisplay, hideOriginRef, tex
           },
         ]}
       >
-        <Text style={[styles.heroSymbol, { color: textColor }]}>{display.heroSymbol}</Text>
+        <Text style={{ fontSize: 96 * k, fontWeight: '200', color: textColor }}>{display.heroSymbol}</Text>
         {!hideOriginRef && (
           <Animated.View style={{ opacity: chineseOp, alignItems: 'center' }}>
-            <Text style={[styles.chinese, { color: textSecondaryColor }]}>{display.chinese}</Text>
-            <Text style={[styles.pinyin, { color: textSecondaryColor }]}>{display.pinyin}</Text>
+            <Text style={{ fontSize: 18 * k, fontWeight: '600', color: textSecondaryColor }}>{display.chinese}</Text>
+            <Text style={{ fontSize: 14 * k, fontStyle: 'italic', marginTop: 2 * k, color: textSecondaryColor }}>{display.pinyin}</Text>
           </Animated.View>
         )}
-        <Text style={[styles.phaseName, { color: textColor }]}>{display.phaseName}</Text>
+        <Text style={{ fontSize: 28 * k, fontWeight: '600', marginBottom: 8 * k, color: textColor }}>{display.phaseName}</Text>
       </Animated.View>
     );
   };
 
   return (
     <View
-      style={styles.container}
+      style={[styles.container, { height }]}
       onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
     >
       {containerWidth > 0 && SLOTS.map(renderSlot)}
@@ -151,10 +155,11 @@ export function SlidingMoonHeader({ phaseId, getPhaseDisplay, hideOriginRef, tex
   );
 }
 
+// Only what the width does not decide lives here; the height and every glyph come from
+// `SLIDING_HEADER_FIT` (#903).
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    height: 200,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
@@ -165,23 +170,5 @@ const styles = StyleSheet.create({
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  heroSymbol: {
-    fontSize: 96,
-    fontWeight: '200',
-  },
-  chinese: {
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  pinyin: {
-    fontSize: 14,
-    fontStyle: 'italic',
-    marginTop: 2,
-  },
-  phaseName: {
-    fontSize: 28,
-    fontWeight: '600',
-    marginBottom: 8,
   },
 });

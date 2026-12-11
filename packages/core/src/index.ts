@@ -2,6 +2,7 @@ export * from './types';
 export * from './registry';
 export * from './hooks';
 export * from './theme';
+export * from './fit';
 export * from './translations';
 export * from './ActionableElement';
 export * from './CardFrame';

@@ -1,4 +1,5 @@
 export * from './types';
+export * from './scale';
 export * from './registry';
 export * from './hooks';
 export * from './theme';

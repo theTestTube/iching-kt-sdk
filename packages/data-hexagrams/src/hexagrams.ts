@@ -798,7 +798,7 @@ export const hexagrams: Record<number, Hexagram> = {
       },
       'es-zhouyi': {
         name: 'El Ir al Encuentro',
-        meaning: 'El encuentro, venir al encuentro, tentacion',
+        meaning: 'El encuentro, venir al encuentro',
         judgment: 'La mujer es poderosa. No se debe tomar esposa.',
         image: 'Bajo el cielo hay viento: el Encuentro. El soberano difunde sus mandatos a los cuatro puntos cardinales.',
         lines: [
@@ -812,7 +812,7 @@ export const hexagrams: Record<number, Hexagram> = {
       },
       'zh-zhouyi': {
         name: '姤',
-        meaning: '遇見，會面，誘惑',
+        meaning: '遇見，會面，相遇',
         judgment: '女壯，勿用取女。',
         image: '天下有風，姤。后以施命誥四方。',
         lines: [
@@ -1206,7 +1206,7 @@ export const hexagrams: Record<number, Hexagram> = {
         lines: [
           { position: 1, name: '初六', text: 'Con sinceridad, busca la unión. Sin censura. La sinceridad llena la vasija de barro; al final vendrán otras bendiciones. Propicio.' },
           { position: 2, name: '六二', text: 'La unión viene desde dentro. La perseverancia trae buena fortuna.' },
-          { position: 3, name: '六三', text: 'Te unes a quienes no debes.' },
+          { position: 3, name: '六三', text: 'Unión con quienes no corresponde.' },
           { position: 4, name: '六四', text: 'Unión exterior. La perseverancia trae buena fortuna.' },
           { position: 5, name: '九五', text: 'Unión manifiesta. El rey emplea la triple batida y deja escapar la presa que huye delante. La gente de la aldea no necesita advertencia. Propicio.' },
           { position: 6, name: '上六', text: 'Unión sin cabeza. Desgracia.' },
@@ -2339,7 +2339,7 @@ export const hexagrams: Record<number, Hexagram> = {
       },
       'es-zhouyi': {
         name: 'La Influencia',
-        meaning: 'La influencia, atracción mutua, cortejo',
+        meaning: 'La influencia, atracción mutua, respuesta',
         judgment: 'Éxito. Es propicia la constancia. Tomar esposa trae buena fortuna.',
         image: 'Lago sobre la montaña: la Influencia. La persona noble con humildad recibe a las personas.',
         lines: [
@@ -2353,7 +2353,7 @@ export const hexagrams: Record<number, Hexagram> = {
       },
       'zh-zhouyi': {
         name: '咸',
-        meaning: '吸引，求婚，相互作用',
+        meaning: '感應，吸引，相互作用',
         judgment: '亨，利貞，娶女吉。',
         image: '澤山咸，咸。君子以虛受人。',
         lines: [
@@ -3889,7 +3889,7 @@ export const hexagrams: Record<number, Hexagram> = {
           { position: 3, name: '六三', text: 'Alegría que viene. Desgracia.' },
           { position: 4, name: '九四', text: 'Alegría deliberada no trae paz. Pero si se aparta la enfermedad, habrá alegría.' },
           { position: 5, name: '九五', text: 'Sinceridad ante lo que desintegra. Hay peligro.' },
-          { position: 6, name: '上六', text: 'Alegría seductora.' },
+          { position: 6, name: '上六', text: 'Alegría que atrae.' },
         ],
       },
       'zh-zhouyi': {
@@ -4154,7 +4154,7 @@ export const hexagrams: Record<number, Hexagram> = {
         lines: [
           { position: 1, name: '初六', text: 'El pájaro en vuelo trae desgracia.' },
           { position: 2, name: '六二', text: 'Pasa de largo al abuelo y encuentra a la abuela. No alcanza al soberano pero encuentra al ministro. Sin censura.' },
-          { position: 3, name: '九三', text: 'Si no tomas precauciones extraordinarias, alguien puede atacarte por la espalda. Desgracia.' },
+          { position: 3, name: '九三', text: 'Sin precaución extraordinaria, alguien puede atacar por la espalda. Desgracia.' },
           { position: 4, name: '九四', text: 'Sin censura. Sin pasar de largo, lo encuentras. Avanzar es peligroso; hay que estar alerta. No actúes con perseverancia permanente.' },
           { position: 5, name: '六五', text: 'Nubes densas sin lluvia, desde mi suburbio occidental. El príncipe lanza la flecha y alcanza al que está en la cueva.' },
           { position: 6, name: '上六', text: 'Sin encontrar, pasando de largo. El pájaro en vuelo se aleja. Desgracia. Esto significa desastre y calamidad.' },

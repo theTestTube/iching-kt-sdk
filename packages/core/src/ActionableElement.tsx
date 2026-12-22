@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { OutputType, ColorScheme } from './types';
 import { getAbstractColors } from './theme';
+import { useScaledStyles } from './scale';
 
 /**
  * Action types for actionable elements
@@ -42,6 +43,9 @@ export interface ActionableElementProps {
   disabled?: boolean;
   /** Whether the element has a circular shape (adjusts indicator position) */
   circular?: boolean;
+
+  /** Screen-scale factor (#902); `1` leaves the styles unchanged. */
+  scale?: number;
 }
 
 /**
@@ -78,7 +82,9 @@ export function ActionableElement({
   children,
   disabled = false,
   circular = false,
+  scale = 1,
 }: ActionableElementProps) {
+  const s = useScaledStyles(styles, scale);
   // Get theme-aware default colors
   const abstractColors = getAbstractColors(colorScheme);
   const resolvedActiveColor = activeColor ?? abstractColors.hexagram.activeColor;
@@ -160,9 +166,9 @@ export function ActionableElement({
     >
       <Animated.View
         style={[
-          styles.container,
+          s.container,
           { backgroundColor, transform: [{ scale: scaleAnim }] },
-          isActive && styles.activeContainer,
+          isActive && s.activeContainer,
           style,
         ]}
       >
@@ -171,14 +177,14 @@ export function ActionableElement({
         {/* Shine overlay effect */}
         <Animated.View
           style={[
-            styles.shineOverlay,
+            s.shineOverlay,
             { opacity: opacityAnim, backgroundColor: shineOverlayColor, pointerEvents: 'none' },
           ]}
         />
 
         {/* Actionable indicator dot */}
-        <View style={[styles.actionIndicator, circular && styles.actionIndicatorCircular]}>
-          <View style={[styles.indicatorDot, { backgroundColor: indicatorColor }, isActive && { backgroundColor: activeIndicatorColor }]} />
+        <View style={[s.actionIndicator, circular && s.actionIndicatorCircular]}>
+          <View style={[s.indicatorDot, { backgroundColor: indicatorColor }, isActive && { backgroundColor: activeIndicatorColor }]} />
         </View>
       </Animated.View>
     </Pressable>

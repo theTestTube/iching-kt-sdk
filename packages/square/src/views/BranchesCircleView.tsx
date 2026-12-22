@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { KnowletContext, ActionableElement, getThemeColors, getAbstractColors } from '@iching-kt/core';
+import { KnowletContext, ActionableElement, scaleValue, useScaledStyles, getThemeColors, getAbstractColors } from '@iching-kt/core';
 import { resolveActiveBranch } from '../cards/situationInputs';
 import type { EarthlyBranch } from '@iching-kt/provider-time';
 import { EARTHLY_BRANCHES } from '@iching-kt/provider-time';
@@ -28,8 +28,13 @@ export const BRANCH_INFO: Record<EarthlyBranch, { chinese: string; animal: strin
 
 export function BranchesCircleView({ context }: Props) {
   const [containerWidth, setContainerWidth] = useState(0);
-  const g = branchesCircleGeometry(containerWidth);
+  const s = context.scale ?? 1;
+  const g = branchesCircleGeometry(containerWidth, s);
   const k = g.scale;
+  // The board's cells and glyphs come from the width-fit geometry (scale-exempt: square-cell-glyph);
+  // the title, subtitle, legend and container padding take the screen scale on top.
+  const sc = (value: number) => scaleValue(value * k, s);
+  const styles = useScaledStyles(baseStyles, s);
   const currentBranch = resolveActiveBranch(context);
   const colors = getThemeColors(context.colorScheme);
   const abstractColors = getAbstractColors(context.colorScheme);
@@ -93,10 +98,10 @@ export function BranchesCircleView({ context }: Props) {
       style={[styles.container, { backgroundColor: colors.background }]}
       onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
     >
-      <Text style={[styles.title, { fontSize: 24 * k, marginBottom: 4 * k, color: colors.text }]}>
+      <Text style={[styles.title, { fontSize: sc(24), marginBottom: sc(4), color: colors.text }]}>
         {context.language === 'es' ? 'Doce Ramas Terrestres' : 'Twelve Earthly Branches'}
       </Text>
-      <Text style={{ fontSize: 14 * k, marginBottom: 24 * k, color: colors.textSecondary }}>十二地支</Text>
+      <Text style={{ fontSize: sc(14), marginBottom: sc(24), color: colors.textSecondary }}>十二地支</Text>
 
       <View style={{ width: g.ring, height: g.ring, alignItems: 'center', justifyContent: 'center' }}>
         <View style={styles.centerInfo}>
@@ -112,23 +117,23 @@ export function BranchesCircleView({ context }: Props) {
 
       {currentBranch && currentSovereign && (
         <View style={{
-          marginTop: 24 * k,
-          padding: 16 * k,
-          borderRadius: 8 * k,
+          marginTop: sc(24),
+          padding: sc(16),
+          borderRadius: sc(8),
           alignItems: 'center',
           backgroundColor: colors.surfaceSecondary,
         }}>
-          <Text style={[styles.legendTitle, { fontSize: 12 * k, marginBottom: 4 * k, color: colors.textTertiary }]}>
+          <Text style={[styles.legendTitle, { fontSize: sc(12), marginBottom: sc(4), color: colors.textTertiary }]}>
             {context.language === 'es' ? 'Hora actual' : 'Current hour'}
           </Text>
-          <Text style={{ fontSize: 16 * k, fontWeight: '500', color: colors.text }}>
+          <Text style={{ fontSize: sc(16), fontWeight: '500', color: colors.text }}>
             {BRANCH_INFO[currentBranch].chinese} ({currentBranch}) - {
               context.language === 'es'
                 ? BRANCH_INFO[currentBranch].animalEs
                 : BRANCH_INFO[currentBranch].animal
             }
           </Text>
-          <Text style={{ fontSize: 12 * k, marginTop: 4 * k, color: colors.textSecondary }}>
+          <Text style={{ fontSize: sc(12), marginTop: sc(4), color: colors.textSecondary }}>
             {currentSovereign.phase === 'waxing'
               ? (context.language === 'es' ? 'Yang creciente' : 'Yang waxing')
               : (context.language === 'es' ? 'Yin creciente' : 'Yin waxing')}
@@ -142,7 +147,7 @@ export function BranchesCircleView({ context }: Props) {
 
 // Only what the width does not decide lives here; every size the ring draws comes from
 // `branchesCircleGeometry` (#903).
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: {
     flex: 1,
     alignItems: 'center',

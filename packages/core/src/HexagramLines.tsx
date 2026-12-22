@@ -1,6 +1,7 @@
 import { View, StyleSheet, ViewStyle, StyleProp } from 'react-native';
 import { ColorScheme } from './types';
 import { getAbstractColors } from './theme';
+import { useScaledStyles } from './scale';
 
 interface HexagramLinesProps {
   /** Binary string representation (e.g., '111111' for hexagram 1) */
@@ -17,6 +18,9 @@ interface HexagramLinesProps {
   colorScheme?: ColorScheme;
   /** Custom style */
   style?: StyleProp<ViewStyle>;
+
+  /** Screen-scale factor (#902); `1` leaves the styles unchanged. */
+  scale?: number;
 }
 
 /**
@@ -34,7 +38,9 @@ export function HexagramLines({
   gapColor = 'transparent',
   colorScheme = 'light',
   style,
+  scale = 1,
 }: HexagramLinesProps) {
+  const s = useScaledStyles(styles, scale);
   // Get theme-aware default colors
   const abstractColors = getAbstractColors(colorScheme);
   const resolvedYangColor = yangColor ?? abstractColors.lines.yang;
@@ -47,7 +53,7 @@ export function HexagramLines({
   const lines = binary.split('').reverse();
 
   return (
-    <View style={[styles.container, { width: size }, style]}>
+    <View style={[s.container, { width: size }, style]}>
       {lines.map((bit, index) => {
         const isYang = bit === '1';
         const color = isYang ? resolvedYangColor : resolvedYinColor;
@@ -56,19 +62,19 @@ export function HexagramLines({
           <View
             key={index}
             style={[
-              styles.lineRow,
+              s.lineRow,
               { height: lineHeight, marginBottom: index < 5 ? lineGap : 0 },
             ]}
           >
             {isYang ? (
               // Yang line: solid
-              <View style={[styles.solidLine, { backgroundColor: color }]} />
+              <View style={[s.solidLine, { backgroundColor: color }]} />
             ) : (
               // Yin line: broken with gap
               <>
-                <View style={[styles.yinSegment, { backgroundColor: color }]} />
-                <View style={[styles.yinGap, { width: yinGapWidth, backgroundColor: gapColor }]} />
-                <View style={[styles.yinSegment, { backgroundColor: color }]} />
+                <View style={[s.yinSegment, { backgroundColor: color }]} />
+                <View style={[s.yinGap, { width: yinGapWidth, backgroundColor: gapColor }]} />
+                <View style={[s.yinSegment, { backgroundColor: color }]} />
               </>
             )}
           </View>

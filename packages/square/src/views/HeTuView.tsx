@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { KnowletContext, ActionableElement, getThemeColors, getAbstractColors, inkOn } from '@iching-kt/core';
+import { KnowletContext, ActionableElement, scaleValue, useScaledStyles, getThemeColors, getAbstractColors, inkOn } from '@iching-kt/core';
 import { resolveActiveBranch } from '../cards/situationInputs';
 import type { EarthlyBranch } from '@iching-kt/provider-time';
 import { heTuGeometry } from '../layout';
@@ -55,8 +55,13 @@ export function getActiveElement(branch?: EarthlyBranch): string | undefined {
 
 export function HeTuView({ context }: Props) {
   const [containerWidth, setContainerWidth] = useState(0);
-  const g = heTuGeometry(containerWidth);
+  const s = context.scale ?? 1;
+  const g = heTuGeometry(containerWidth, s);
   const k = g.scale;
+  // The board's cells and glyphs come from the width-fit geometry (scale-exempt: square-cell-glyph);
+  // the title, subtitle, legend and container padding take the screen scale on top.
+  const sc = (value: number) => scaleValue(value * k, s);
+  const styles = useScaledStyles(baseStyles, s);
   const currentBranch = resolveActiveBranch(context);
   const activeElement = getActiveElement(currentBranch);
   const colors = getThemeColors(context.colorScheme);
@@ -119,10 +124,10 @@ export function HeTuView({ context }: Props) {
       style={[styles.container, { backgroundColor: colors.background }]}
       onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
     >
-      <Text style={[styles.title, { fontSize: 24 * k, marginBottom: 4 * k, color: colors.text }]}>
+      <Text style={[styles.title, { fontSize: sc(24), marginBottom: sc(4), color: colors.text }]}>
         {context.language === 'es' ? 'Mapa del Río' : 'River Map'}
       </Text>
-      <Text style={{ fontSize: 14 * k, marginBottom: 24 * k, color: colors.textSecondary }}>河圖 He Tu</Text>
+      <Text style={{ fontSize: sc(14), marginBottom: sc(24), color: colors.textSecondary }}>河圖 He Tu</Text>
 
       <View style={{ alignItems: 'center', gap: g.gap }}>
         <View style={styles.centered}>{renderElement('water')}</View>
@@ -136,12 +141,12 @@ export function HeTuView({ context }: Props) {
 
       {currentBranch && activeElement && (
         <View style={{
-          marginTop: 24 * k,
-          padding: 12 * k,
-          borderRadius: 8 * k,
+          marginTop: sc(24),
+          padding: sc(12),
+          borderRadius: sc(8),
           backgroundColor: colors.surfaceSecondary,
         }}>
-          <Text style={{ fontSize: 14 * k, color: colors.text }}>
+          <Text style={{ fontSize: sc(14), color: colors.text }}>
             {context.language === 'es' ? 'Elemento activo: ' : 'Active element: '}
             {context.language === 'es'
               ? ELEMENTS[activeElement].nameEs
@@ -155,7 +160,7 @@ export function HeTuView({ context }: Props) {
 
 // Only what the width does not decide lives here; every size the cross draws comes from
 // `heTuGeometry` (#903).
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: {
     flex: 1,
     alignItems: 'center',

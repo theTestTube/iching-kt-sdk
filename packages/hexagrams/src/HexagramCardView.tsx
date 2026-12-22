@@ -6,8 +6,7 @@ import {
   getTranslationSourceForLanguage,
   isOriginLanguage,
   CARD_TYPOGRAPHY,
-  CARD_SPACING,
-} from '@iching-kt/core';
+  CARD_SPACING, scaleValue, useScaledStyles } from '@iching-kt/core';
 import type { KnowletCardViewProps } from '@iching-kt/core';
 import { getHexagram, getHexagramTranslationBySource } from '@iching-kt/data-hexagrams';
 
@@ -21,14 +20,15 @@ import { getHexagram, getHexagramTranslationBySource } from '@iching-kt/data-hex
  *   and relating hexagram ("→ #44 Coming to Meet")
  */
 export function HexagramCardView({ context, compact, hexagramData }: KnowletCardViewProps) {
+  const s = useScaledStyles(styles, context.scale ?? 1);
   const colors = getThemeColors(context.colorScheme);
   const hexNumber = hexagramData?.hexagramNumber;
 
   if (!hexNumber) {
     return (
-      <View style={styles.content}>
-        <Text style={[styles.icon, compact && styles.iconCompact]}>🔀</Text>
-        <Text style={[styles.label, { color: colors.text }]}>
+      <View style={s.content}>
+        <Text style={[s.icon, compact && s.iconCompact]}>🔀</Text>
+        <Text style={[s.label, { color: colors.text }]}>
           {context.language === 'zh' ? '卦象' : context.language === 'es' ? 'Hexagrama' : 'Hexagram'}
         </Text>
       </View>
@@ -45,47 +45,47 @@ export function HexagramCardView({ context, compact, hexagramData }: KnowletCard
   const relatingNumber = hexagramData.relatingHexagram;
 
   return (
-    <View style={styles.content}>
+    <View style={s.content}>
       {/* Primary hexagram */}
-      <View style={styles.primaryRow}>
-        <Text style={[styles.unicode, compact && styles.unicodeCompact, { color: colors.text }]}>
+      <View style={s.primaryRow}>
+        <Text style={[s.unicode, compact && s.unicodeCompact, { color: colors.text }]}>
           {hex.unicode}
         </Text>
-        <View style={styles.info}>
-          <Text style={[styles.number, { color: colors.textTertiary }]}>#{hexNumber}</Text>
+        <View style={s.info}>
+          <Text style={[s.number, { color: colors.textTertiary }]}>#{hexNumber}</Text>
           <Text
-            style={[styles.name, { color: colors.text }, compact && styles.nameCompact]}
+            style={[s.name, { color: colors.text }, compact && s.nameCompact]}
             numberOfLines={1}
           >
             {name}
           </Text>
           {!isOriginLanguage(context.language) && !compact && (
-            <Text style={[styles.chinese, { color: colors.textSecondary }]}>
+            <Text style={[s.chinese, { color: colors.textSecondary }]}>
               {hex.chinese}
             </Text>
           )}
         </View>
-        <HexagramLines binary={hex.binary} size={compact ? 20 : 28} colorScheme={context.colorScheme} />
+        <HexagramLines binary={hex.binary} size={scaleValue(compact ? 20 : 28, context.scale ?? 1)} colorScheme={context.colorScheme} />
       </View>
 
       {/* Notation + changing lines */}
       {hexagramData.notation && (
-        <Text style={[styles.notation, { color: colors.textSecondary }]}>
+        <Text style={[s.notation, { color: colors.textSecondary }]}>
           {hexagramData.notation}
         </Text>
       )}
 
       {changingLines.length > 0 && !hexagramData.notation && (
-        <View style={styles.changingRow}>
-          <Text style={[styles.changingLabel, { color: colors.textTertiary }]}>
+        <View style={s.changingRow}>
+          <Text style={[s.changingLabel, { color: colors.textTertiary }]}>
             {context.language === 'zh' ? '變爻' : context.language === 'es' ? 'Líneas' : 'Lines'}
           </Text>
-          <View style={styles.changingDots}>
+          <View style={s.changingDots}>
             {[1, 2, 3, 4, 5, 6].map((line) => (
               <View
                 key={line}
                 style={[
-                  styles.dot,
+                  s.dot,
                   {
                     backgroundColor: changingLines.includes(line)
                       ? colors.accent
@@ -107,6 +107,7 @@ export function HexagramCardView({ context, compact, hexagramData }: KnowletCard
           colors={colors}
           colorScheme={context.colorScheme}
           compact={compact}
+          scale={context.scale ?? 1}
         />
       )}
     </View>
@@ -120,7 +121,9 @@ function RelatingHexagramRow({
   colors,
   colorScheme,
   compact,
+  scale,
 }: {
+  scale: number;
   relatingNumber: number;
   language: string;
   translationPreferences: any;
@@ -128,6 +131,7 @@ function RelatingHexagramRow({
   colorScheme: 'light' | 'dark';
   compact?: boolean;
 }) {
+  const s = useScaledStyles(styles, scale);
   const relHex = getHexagram(relatingNumber);
   if (!relHex) return null;
 
@@ -136,16 +140,16 @@ function RelatingHexagramRow({
   const relName = relTranslation?.name ?? relHex.chinese;
 
   return (
-    <View style={styles.relatingRow}>
-      <Text style={[styles.relatingArrow, { color: colors.textTertiary }]}>→</Text>
-      <Text style={[styles.relatingUnicode, { color: colors.textSecondary }]}>
+    <View style={s.relatingRow}>
+      <Text style={[s.relatingArrow, { color: colors.textTertiary }]}>→</Text>
+      <Text style={[s.relatingUnicode, { color: colors.textSecondary }]}>
         {relHex.unicode}
       </Text>
-      <Text style={[styles.relatingInfo, { color: colors.textSecondary }]} numberOfLines={1}>
+      <Text style={[s.relatingInfo, { color: colors.textSecondary }]} numberOfLines={1}>
         #{relatingNumber} {relName}
       </Text>
       {!compact && (
-        <HexagramLines binary={relHex.binary} size={16} colorScheme={colorScheme} />
+        <HexagramLines binary={relHex.binary} size={scaleValue(16, scale)} colorScheme={colorScheme} />
       )}
     </View>
   );

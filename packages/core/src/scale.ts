@@ -1,8 +1,9 @@
+import { useMemo } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 /**
  * Screen-scale layer (#902): one factor, read from the window's short side, applied to
- * fonts, spacing, radii, border thicknesses and box dimensions so the interface keeps its
+ * fonts, spacing, radii and box dimensions so the interface keeps its
  * proportions from a small phone to a large display.
  *
  * Pure and dependency-free: the app computes the factor once and passes it down through
@@ -12,18 +13,20 @@ import { useWindowDimensions } from 'react-native';
 /** The dp short-side the scale is relative to: a 390 dp phone renders at scale 1. */
 export const SCREEN_SCALE_REFERENCE = 390;
 
-/** Below this the interface would read as too small; the floor for a narrow window. */
-export const SCREEN_SCALE_MIN = 0.85;
+/** The floor of the one global bound (#919): a narrow window never renders below the design. */
+export const SCREEN_SCALE_MIN = 1;
 
 /**
- * Above this a font would double, and Android's own font scaling (`allowFontScaling`,
- * on by default) would compound it. The ceiling for a large display.
+ * The ceiling of the one global bound (#919). Above this a font would balloon, and
+ * Android's own font scaling (`allowFontScaling`, on by default) would compound it. A
+ * larger display gets more room, not larger controls.
  */
-export const SCREEN_SCALE_MAX = 2;
+export const SCREEN_SCALE_MAX = 1.25;
 
 /**
- * A conversation column never stretches past this many dp; a wider window centres it
- * instead of running the text the full width.
+ * A conversation column never stretches past this many dp at scale 1 (`640 × scale`, so
+ * 800 dp at the ceiling); a wider window centres it instead of running the text the full
+ * width.
  */
 export const CONTENT_MAX_WIDTH = 640;
 
@@ -53,7 +56,8 @@ export function useScreenScale(): number {
 
 /**
  * The numeric style properties that carry a length and therefore scale. Everything else
- * is left untouched: strings (colours, font families), percentages, and the unit-less
+ * is left untouched: border thicknesses (a hairline stays a hairline), strings (colours,
+ * font families), percentages, and the unit-less
  * layout numbers (`flex`, `opacity`, `zIndex`, `aspectRatio`, `elevation`, …).
  */
 const SCALABLE_PROPERTIES: ReadonlySet<string> = new Set([
@@ -97,14 +101,6 @@ const SCALABLE_PROPERTIES: ReadonlySet<string> = new Set([
   'borderStartEndRadius',
   'borderEndStartRadius',
   'borderEndEndRadius',
-  // border thickness
-  'borderWidth',
-  'borderTopWidth',
-  'borderBottomWidth',
-  'borderLeftWidth',
-  'borderRightWidth',
-  'borderStartWidth',
-  'borderEndWidth',
   // box size and offsets
   'width',
   'height',
@@ -149,4 +145,12 @@ function scaleStyleObject(
  */
 export function scaleStyles<T extends Record<string, unknown>>(styles: T, scale: number): T {
   return scaleStyleObject(styles, scale) as T;
+}
+
+/**
+ * `scaleStyles` for a component: the scaled map at `scale`, memoised, or `styles` itself at
+ * scale 1 so the rendered tree is unchanged. Call it before any early return.
+ */
+export function useScaledStyles<T extends Record<string, unknown>>(styles: T, scale = 1): T {
+  return useMemo(() => (scale === 1 ? styles : scaleStyles(styles, scale)), [styles, scale]);
 }

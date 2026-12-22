@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
-import { getThemeColors, getAbstractColors } from '@iching-kt/core';
+import { getThemeColors, getAbstractColors, useScaledStyles } from '@iching-kt/core';
 import type { KnowletCardViewProps } from '@iching-kt/core';
 import type { RotationData } from '@iching-kt/provider-rotation';
 import { getDirectionForHeading } from '../directions';
@@ -53,6 +53,7 @@ function formatCoords(p: { latitude: number; longitude: number }): string {
  * ^ is OUTSIDE rotating layer, absolutely positioned at 12 o'clock → always device front.
  */
 export function CompassCardView({ context, compact }: KnowletCardViewProps) {
+  const s = useScaledStyles(styles, context.scale ?? 1);
   const rotationData = context.situations['rotation'] as RotationData | undefined;
   const hasRotation = rotationData !== undefined;
 
@@ -69,6 +70,7 @@ export function CompassCardView({ context, compact }: KnowletCardViewProps) {
   const elementColor = abstractColors.elements[currentDir.element].activeColor;
 
   // Sizes
+  // scale-exempt: compass-rose — the rose is drawn at its own fixed footprint, as board geometry
   const ROSE = compact ? 36 : 48;
   const ORBIT_R = ROSE * 0.62; // orbit radius for N and ^
   const TRIGRAM_SIZE = ROSE * 0.88; // fits within ROSE box (borderRadius clips overflow on Android)
@@ -128,7 +130,7 @@ export function CompassCardView({ context, compact }: KnowletCardViewProps) {
   return (
     <View
       style={[
-        styles.card,
+        s.card,
         {
           backgroundColor: colors.surface,
           borderColor: colors.border,
@@ -150,7 +152,7 @@ export function CompassCardView({ context, compact }: KnowletCardViewProps) {
             {/* N at orbit via translateY — layout stays in bounds, transform doesn't affect layout */}
             <Text
               style={[
-                styles.orbitN,
+                s.orbitN,
                 {
                   top: nLayoutTop,
                   left: nLayoutLeft,
@@ -169,7 +171,7 @@ export function CompassCardView({ context, compact }: KnowletCardViewProps) {
         {hasRotation && (
           <Text
             style={[
-              styles.orbitCaret,
+              s.orbitCaret,
               {
                 top: caretLayoutTop,
                 left: caretLayoutLeft,
@@ -186,7 +188,7 @@ export function CompassCardView({ context, compact }: KnowletCardViewProps) {
         {/* ── Stable trigram (always centered) ── */}
         <Text
           style={[
-            styles.trigram,
+            s.trigram,
             {
               fontSize: TRIGRAM_SIZE,
               lineHeight: ROSE,
@@ -199,25 +201,25 @@ export function CompassCardView({ context, compact }: KnowletCardViewProps) {
       </View>
 
       {/* Info */}
-      <View style={styles.info}>
+      <View style={s.info}>
         {hasRotation && rotationData ? (
           <>
-            <Text testID="compass-card-heading" style={[styles.heading, { color: colors.text }]}>
+            <Text testID="compass-card-heading" style={[s.heading, { color: colors.text }]}>
               {Math.round(rotationData.heading)}°
             </Text>
-            <Text style={[styles.direction, { color: colors.textSecondary }]}>
+            <Text style={[s.direction, { color: colors.textSecondary }]}>
               {currentDir.direction} · {currentDir.names[lang]}
             </Text>
           </>
         ) : (
-          <Text testID="compass-card-degraded" style={[styles.disabledLabel, { color: colors.textTertiary }]}>
+          <Text testID="compass-card-degraded" style={[s.disabledLabel, { color: colors.textTertiary }]}>
             {DEGRADED_LABEL[lang] ?? DEGRADED_LABEL.en}
           </Text>
         )}
 
         {/* ── Location seal row (independent of rotation axis, #68) ── */}
         {location?.locationState && (
-          <LocationRow location={location} lang={lang} colors={colors} />
+          <LocationRow location={location} lang={lang} colors={colors} scale={context.scale ?? 1} />
         )}
       </View>
     </View>
@@ -234,11 +236,14 @@ function LocationRow({
   location,
   lang,
   colors,
+  scale,
 }: {
+  scale: number;
   location: CompassLocationInput;
   lang: 'en' | 'es' | 'zh';
   colors: ReturnType<typeof getThemeColors>;
 }) {
+  const s = useScaledStyles(styles, scale);
   const labels = LOCATION_LABELS[lang] ?? LOCATION_LABELS.en;
   const state = location.locationState;
 
@@ -247,7 +252,7 @@ function LocationRow({
     return (
       <Text
         testID="compass-card-location-acquiring"
-        style={[styles.location, { color: colors.textTertiary }]}
+        style={[s.location, { color: colors.textTertiary }]}
       >
         {labels.acquiring}
         {provisional ? ` ~${formatCoords(provisional)}` : ''}
@@ -261,7 +266,7 @@ function LocationRow({
     return (
       <Text
         testID={`compass-card-location-${state}`}
-        style={[styles.location, { color: colors.textSecondary }]}
+        style={[s.location, { color: colors.textSecondary }]}
       >
         📍 {coords}{coords ? ' · ' : ''}{word}
       </Text>
@@ -272,7 +277,7 @@ function LocationRow({
   return (
     <Text
       testID="compass-card-location-unavailable"
-      style={[styles.location, { color: colors.textTertiary }]}
+      style={[s.location, { color: colors.textTertiary }]}
     >
       {labels.unavailable}
     </Text>

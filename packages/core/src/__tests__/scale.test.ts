@@ -22,23 +22,25 @@ describe('screenScale', () => {
     expect(screenScale(390)).toBe(1);
   });
 
-  it('scales proportionally to the reference width', () => {
-    expect(screenScale(585)).toBe(1.5);
-    expect(screenScale(780)).toBe(2);
+  it('bounds the scale to 1–1.25 with one global bound', () => {
+    expect(SCREEN_SCALE_MIN).toBe(1);
+    expect(SCREEN_SCALE_MAX).toBe(1.25);
   });
 
-  it('clamps below the floor and above the ceiling', () => {
-    expect(SCREEN_SCALE_MIN).toBe(0.85);
-    expect(SCREEN_SCALE_MAX).toBe(2);
-    expect(screenScale(100)).toBe(0.85);
-    expect(screenScale(200)).toBe(0.85);
-    expect(screenScale(1440)).toBe(2);
-    expect(screenScale(4000)).toBe(2);
+  it('holds the floor on a narrow window (320 dp)', () => {
+    expect(screenScale(320)).toBe(1);
+    expect(screenScale(100)).toBe(1);
   });
 
-  it('rounds to two decimals', () => {
+  it('scales between the bounds (488 dp short side)', () => {
+    expect(screenScale(488)).toBe(1.25); // 488 / 390 = 1.2512…, at the ceiling
     expect(screenScale(400)).toBe(1.03); // 400 / 390 = 1.0256…
-    expect(screenScale(500)).toBe(1.28); // 500 / 390 = 1.2820…
+    expect(screenScale(450)).toBe(1.15); // 450 / 390 = 1.1538…
+  });
+
+  it('holds the ceiling on a large display (1440 dp)', () => {
+    expect(screenScale(1440)).toBe(1.25);
+    expect(screenScale(4000)).toBe(1.25);
   });
 });
 
@@ -47,12 +49,12 @@ describe('scaleValue', () => {
     expect(scaleValue(15, 1)).toBe(15);
     expect(scaleValue(15, 2)).toBe(30);
     expect(scaleValue(10, 1.03)).toBe(10.3);
-    expect(scaleValue(100, 0.85)).toBe(85);
+    expect(scaleValue(48, 1.25)).toBe(60);
   });
 });
 
 describe('scaleStyles', () => {
-  it('scales typographic, spacing, radius, border-width and box-size numbers', () => {
+  it('scales typographic, spacing, radius and box-size numbers, never border widths', () => {
     const scaled = scaleStyles(
       {
         fontSize: 15,
@@ -64,6 +66,7 @@ describe('scaleStyles', () => {
         gap: 6,
         borderRadius: 16,
         borderWidth: 1,
+        borderBottomWidth: 0.5,
         width: 100,
         height: 160,
         top: 2,
@@ -80,7 +83,8 @@ describe('scaleStyles', () => {
       marginTop: 8,
       gap: 12,
       borderRadius: 32,
-      borderWidth: 2,
+      borderWidth: 1,
+      borderBottomWidth: 0.5,
       width: 200,
       height: 320,
       top: 4,
@@ -151,7 +155,8 @@ describe('scaleStyles', () => {
     expect(scaleStyles(source, 1)).toEqual(source);
   });
 
-  it('pins the 640 dp conversation cap', () => {
+  it('pins the 640 dp conversation cap at scale 1 (800 dp at the ceiling)', () => {
     expect(CONTENT_MAX_WIDTH).toBe(640);
+    expect(CONTENT_MAX_WIDTH * SCREEN_SCALE_MAX).toBe(800);
   });
 });

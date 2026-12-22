@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, Text, Pressable, Animated, StyleSheet, ScrollView } from 'react-native';
-import { KnowletContext, ActionableElement, getThemeColors, getAbstractColors, TemporalNavigator, AnimatedProgressBar, isOriginLanguage, HexagramCard } from '@iching-kt/core';
+import { KnowletContext, ActionableElement, getThemeColors, getAbstractColors, TemporalNavigator, AnimatedProgressBar, isOriginLanguage, HexagramCard, scaleValue, useScaledStyles } from '@iching-kt/core';
 import type { TemporalNavigationState } from '@iching-kt/core';
 import type { MoonPhaseData, MoonPhaseId } from '@iching-kt/provider-moon-phase';
 import { PHASE_ORDER } from '@iching-kt/provider-moon-phase';
@@ -39,6 +39,7 @@ function getPhaseProgressForOffset(offset: number, currentProgress: number): num
 }
 
 export function MoonView({ context }: Props) {
+  const s = useScaledStyles(styles, context.scale ?? 1);
   const [viewingOffset, setViewingOffset] = useState(0);
   const moonData = context.situations['moon-phase'] as MoonPhaseData | undefined;
   const t = getTranslation(context.language);
@@ -48,8 +49,8 @@ export function MoonView({ context }: Props) {
   if (!moonData) {
     const loadingText = context.language === 'zh' ? '載入中...' : context.language === 'es' ? 'Cargando...' : 'Loading...';
     return (
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[styles.loading, { color: colors.textSecondary }]}>{loadingText}</Text>
+      <View style={[s.container, { backgroundColor: colors.background }]}>
+        <Text style={[s.loading, { color: colors.textSecondary }]}>{loadingText}</Text>
       </View>
     );
   }
@@ -120,7 +121,7 @@ export function MoonView({ context }: Props) {
     const { fadeAnim } = navigation;
 
     return (
-      <ScrollView contentContainerStyle={[styles.scrollContainer, { backgroundColor: colors.background }]}>
+      <ScrollView contentContainerStyle={[s.scrollContainer, { backgroundColor: colors.background }]}>
 
         {/* Sliding header carousel: trigram symbol + phase name */}
         <SlidingMoonHeader
@@ -129,25 +130,26 @@ export function MoonView({ context }: Props) {
           hideOriginRef={isOriginLanguage(context.language)}
           textColor={colors.text}
           textSecondaryColor={colors.textSecondary}
+          scale={context.scale ?? 1}
         />
 
         {/* Static navigation group: arrows, lunar day range, progress bars */}
-        <View style={styles.navRow}>
+        <View style={s.navRow}>
           <Pressable
             onPress={navigation.onPrevious ?? undefined}
             disabled={!navigation.onPrevious}
             hitSlop={12}
-            style={styles.arrowButton}
+            style={s.arrowButton}
           >
             <Text style={[
-              styles.arrow,
+              s.arrow,
               { color: navigation.onPrevious ? colors.text : colors.textTertiary },
             ]}>
               ◀
             </Text>
           </Pressable>
 
-          <Text style={[styles.lunarDayRange, { color: colors.textSecondary }]}>
+          <Text style={[s.lunarDayRange, { color: colors.textSecondary }]}>
             {info.lunarDayRange}
           </Text>
 
@@ -155,10 +157,10 @@ export function MoonView({ context }: Props) {
             onPress={navigation.onNext ?? undefined}
             disabled={!navigation.onNext}
             hitSlop={12}
-            style={styles.arrowButton}
+            style={s.arrowButton}
           >
             <Text style={[
-              styles.arrow,
+              s.arrow,
               { color: navigation.onNext ? colors.text : colors.textTertiary },
             ]}>
               ▶
@@ -167,19 +169,19 @@ export function MoonView({ context }: Props) {
         </View>
 
         {/* Phase progress bar */}
-        <View style={styles.progressContainer}>
+        <View style={s.progressContainer}>
           <AnimatedProgressBar
             progress={progress}
             color={phaseColor}
             trackColor={colors.border}
-            height={6}
-            borderRadius={3}
+            height={scaleValue(6, context.scale ?? 1)}
+            borderRadius={scaleValue(3, context.scale ?? 1)}
           />
         </View>
 
         {/* Cycle progress bar: 8 colored segments */}
-        <View style={styles.cycleProgressContainer}>
-          <View style={styles.cycleProgressTrack}>
+        <View style={s.cycleProgressContainer}>
+          <View style={s.cycleProgressTrack}>
             {PHASE_ORDER.map((pId, i) => {
               const isViewing = i === phaseIndex;
               const segmentInfo = t.phases[pId];
@@ -197,10 +199,10 @@ export function MoonView({ context }: Props) {
                 <View
                   key={pId}
                   style={[
-                    styles.cycleSegment,
+                    s.cycleSegment,
                     { backgroundColor: segmentColor },
-                    i === 0 && styles.cycleSegmentFirst,
-                    i === 7 && styles.cycleSegmentLast,
+                    i === 0 && s.cycleSegmentFirst,
+                    i === 7 && s.cycleSegmentLast,
                   ]}
                 />
               );
@@ -209,12 +211,13 @@ export function MoonView({ context }: Props) {
         </View>
 
         {/* Lower fading section: details content */}
-        <Animated.View style={[styles.fadingSection, { opacity: fadeAnim }]}>
-          <Text style={[styles.description, { color: colors.textSecondary }]}>{info.description}</Text>
+        <Animated.View style={[s.fadingSection, { opacity: fadeAnim }]}>
+          <Text style={[s.description, { color: colors.textSecondary }]}>{info.description}</Text>
 
-          <View style={styles.badgesRow}>
+          <View style={s.badgesRow}>
             {hasElement && elementKey && (
               <ActionableElement
+                scale={context.scale ?? 1}
                 outputType="element"
                 value={elementKey}
                 label={info.element!}
@@ -222,13 +225,14 @@ export function MoonView({ context }: Props) {
                 onLongPress={handleElementLongPress}
                 isActive={true}
                 activeColor={elementColors!.activeColor}
-                style={styles.badge}
+                style={s.badge}
               >
-                <Text style={[styles.badgeText, { color: elementColors!.activeInk }]}>{info.element}</Text>
+                <Text style={[s.badgeText, { color: elementColors!.activeInk }]}>{info.element}</Text>
               </ActionableElement>
             )}
 
             <ActionableElement
+              scale={context.scale ?? 1}
               outputType="yinyang"
               value={info.yinYang}
               label={info.yinYangLabel}
@@ -236,9 +240,9 @@ export function MoonView({ context }: Props) {
               onLongPress={handleYinYangLongPress}
               isActive={true}
               activeColor={info.yinYang === 'yang' ? abstractColors.yinyang.yang.activeColor : abstractColors.yinyang.yin.activeColor}
-              style={styles.badge}
+              style={s.badge}
             >
-              <Text style={[styles.badgeText, { color: (info.yinYang === 'yang' ? abstractColors.yinyang.yang : abstractColors.yinyang.yin).activeInk }]}>
+              <Text style={[s.badgeText, { color: (info.yinYang === 'yang' ? abstractColors.yinyang.yang : abstractColors.yinyang.yin).activeInk }]}>
                 ☯ {info.yinYangLabel}
               </Text>
             </ActionableElement>
@@ -250,24 +254,24 @@ export function MoonView({ context }: Props) {
             label={t.labels.sovereignHexagram}
             onPress={handleHexagramPress}
             onLongPress={handleHexagramLongPress}
-            style={styles.hexagramCard}
+            style={s.hexagramCard}
           />
 
-          <View style={[styles.infoCard, { backgroundColor: colors.surfaceSecondary }]}>
+          <View style={[s.infoCard, { backgroundColor: colors.surfaceSecondary }]}>
             {info.trigramName && (
               <>
-                <View style={styles.infoRow}>
-                  <Text style={[styles.label, { color: colors.textTertiary }]}>{t.labels.trigram}</Text>
-                  <Text style={[styles.value, { color: colors.text }]}>
+                <View style={s.infoRow}>
+                  <Text style={[s.label, { color: colors.textTertiary }]}>{t.labels.trigram}</Text>
+                  <Text style={[s.value, { color: colors.text }]}>
                     {info.trigramSymbol} {info.trigramName}
                   </Text>
                 </View>
-                <View style={[styles.divider, { backgroundColor: colors.border }]} />
+                <View style={[s.divider, { height: 1, backgroundColor: colors.border }]} />
               </>
             )}
-            <View style={styles.infoRow}>
-              <Text style={[styles.label, { color: colors.textTertiary }]}>{t.labels.symbolicMeaning}</Text>
-              <Text style={[styles.value, { color: colors.text }]}>{info.symbolicMeaning}</Text>
+            <View style={s.infoRow}>
+              <Text style={[s.label, { color: colors.textTertiary }]}>{t.labels.symbolicMeaning}</Text>
+              <Text style={[s.value, { color: colors.text }]}>{info.symbolicMeaning}</Text>
             </View>
           </View>
         </Animated.View>

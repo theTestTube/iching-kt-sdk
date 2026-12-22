@@ -7,7 +7,7 @@ import {
   LayoutChangeEvent,
   Animated,
 } from 'react-native';
-import { getThemeColors, getAbstractColors } from '@iching-kt/core';
+import { getThemeColors, getAbstractColors, useScaledStyles } from '@iching-kt/core';
 import type { KnowletContext } from '@iching-kt/core';
 import type { RotationData } from '@iching-kt/provider-rotation';
 import { COMPASS_DIRECTIONS, getDirectionForHeading } from '../directions';
@@ -35,6 +35,7 @@ const DEGRADED_LABEL: Record<string, string> = {
 const SIN_22_5 = Math.sin((22.5 * Math.PI) / 180);
 
 export function CompassView({ context }: Props) {
+  const s = useScaledStyles(styles, context.scale ?? 1);
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
   const rotAnim = useRef(new Animated.Value(0)).current;
   // Cumulative rotation — unbounded, avoids 359→0 wrap-around jump
@@ -82,6 +83,7 @@ export function CompassView({ context }: Props) {
   });
 
   // Geometry
+  // scale-exempt: compass-rose — the rose fills the measured container, as board geometry
   const roseSize = Math.min(containerSize.w, containerSize.h) * 0.92;
   const center = roseSize / 2;
   // orbitR: where N and ^ sit — just inside the container edge
@@ -124,7 +126,7 @@ export function CompassView({ context }: Props) {
   const caretLeft = center - caretFontSize * 0.38;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]} onLayout={onLayout}>
+    <View style={[s.container, { backgroundColor: colors.background }]} onLayout={onLayout}>
       {roseSize > 0 && (
         <View style={{ width: roseSize, height: roseSize }}>
 
@@ -148,7 +150,7 @@ export function CompassView({ context }: Props) {
                 >
                   <View
                     style={[
-                      styles.sector,
+                      s.sector,
                       {
                         width: sectorW,
                         height: sectorH,
@@ -159,10 +161,10 @@ export function CompassView({ context }: Props) {
                       },
                     ]}
                   >
-                    <Text style={[styles.sectorTrigram, { color: isActive ? activeInk : colors.text, fontSize: sectorH * 0.44 }]}>
+                    <Text style={[s.sectorTrigram, { color: isActive ? activeInk : colors.text, fontSize: sectorH * 0.44 }]}>
                       {dir.trigram}
                     </Text>
-                    <Text style={[styles.sectorDir, { color: isActive ? activeInk : colors.text, fontSize: sectorH * 0.24 }]}>
+                    <Text style={[s.sectorDir, { color: isActive ? activeInk : colors.text, fontSize: sectorH * 0.24 }]}>
                       {dir.direction}
                     </Text>
                   </View>
@@ -173,7 +175,7 @@ export function CompassView({ context }: Props) {
             {/* N indicator at 12 o'clock — NOT counter-rotated → feet always toward center */}
             <Text
               style={[
-                styles.orbitN,
+                s.orbitN,
                 {
                   top: nTop,
                   left: nLeft,
@@ -189,7 +191,7 @@ export function CompassView({ context }: Props) {
           {/* ── ^ fixed at 12 o'clock (device front, outside rotating layer) ── */}
           <Text
             style={[
-              styles.orbitCaret,
+              s.orbitCaret,
               {
                 top: caretTop,
                 left: caretLeft,
@@ -204,7 +206,7 @@ export function CompassView({ context }: Props) {
           {/* ── Center circle: stable current-direction trigram ── */}
           <View
             style={[
-              styles.centerCircle,
+              s.centerCircle,
               {
                 width: innerR * 2,
                 height: innerR * 2,
@@ -216,7 +218,7 @@ export function CompassView({ context }: Props) {
               },
             ]}
           >
-            <Text style={[styles.centerTrigram, { color: colors.text, fontSize: innerR * 0.85 }]}>
+            <Text style={[s.centerTrigram, { color: colors.text, fontSize: innerR * 0.85 }]}>
               {currentDir.trigram}
             </Text>
           </View>
@@ -226,12 +228,12 @@ export function CompassView({ context }: Props) {
       {/* Description: "N · ☵ 坎 Kan · Water" when live, degraded caption otherwise */}
       {hasRotation ? (
         descriptionParts.length > 0 && (
-          <Text style={[styles.description, { color: colors.textSecondary }]}>
+          <Text style={[s.description, { color: colors.textSecondary }]}>
             {descriptionParts.join(' · ')}
           </Text>
         )
       ) : (
-        <Text style={[styles.description, { color: colors.textTertiary }]}>
+        <Text style={[s.description, { color: colors.textTertiary }]}>
           {DEGRADED_LABEL[lang]}
         </Text>
       )}

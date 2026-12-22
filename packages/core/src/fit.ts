@@ -66,3 +66,16 @@ export function fitToWidth(measuredWidth: number, options: FitOptions): Fit {
 
   return { size, scale: size / reference };
 }
+
+/**
+ * A drawing that must fit a box of both dimensions (a board beside a panel in landscape):
+ * the footprint comes from the smaller side, so it never overflows the shorter axis.
+ * `measuredWidth` and `measuredHeight` are the container's own size, padding included;
+ * an unmeasured axis (zero, negative or non-finite) is ignored, and with neither measured
+ * the reference footprint is drawn, as in `fitToWidth`.
+ */
+export function fitToBox(measuredWidth: number, measuredHeight: number, options: FitOptions): Fit {
+  const valid = (n: number) => Number.isFinite(n) && n > 0;
+  const sides = [measuredWidth, measuredHeight].filter(valid);
+  return fitToWidth(sides.length ? Math.min(...sides) : NaN, options);
+}

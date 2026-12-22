@@ -4,6 +4,7 @@ export * from './registry';
 export * from './hooks';
 export * from './theme';
 export * from './fit';
+export * from './windowClass';
 export * from './translations';
 export * from './ActionableElement';
 export * from './CardFrame';

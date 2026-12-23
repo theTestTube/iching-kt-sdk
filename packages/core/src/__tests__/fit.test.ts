@@ -7,7 +7,7 @@
  * where the cap has to stop the growth.
  */
 
-import { fitToWidth, SLIDING_HEADER_FIT } from '../fit';
+import { fitToBox, fitToWidth, SLIDING_HEADER_FIT } from '../fit';
 
 describe('fitToWidth', () => {
   const board = { padding: 20, reference: 286, min: 240, max: 420 };
@@ -60,5 +60,32 @@ describe('fitToWidth', () => {
     const unpadded = { ...board, padding: 0, referenceWidth: 286 };
     expect(fitToWidth(286, unpadded)).toEqual({ size: 286, scale: 1 });
     expect(fitToWidth(352, unpadded).size).toBeCloseTo(352);
+  });
+});
+
+describe('fitToBox', () => {
+  const board = { padding: 20, reference: 286, min: 240, max: 420 };
+
+  it('in a wide box takes the height, the smaller side', () => {
+    // 800 wide, 326 tall: the height decides, so the reference footprint.
+    expect(fitToBox(800, 326, board)).toEqual({ size: 286, scale: 1 });
+  });
+
+  it('in a tall box takes the width, the smaller side', () => {
+    expect(fitToBox(326, 900, board)).toEqual(fitToWidth(326, board));
+  });
+
+  it('in a short box stops at the floor', () => {
+    expect(fitToBox(900, 100, board)).toEqual({ size: 240, scale: 240 / 286 });
+  });
+
+  it('stops at the cap in a large box', () => {
+    expect(fitToBox(1400, 1000, board).size).toBe(420);
+  });
+
+  it('ignores an unmeasured axis and draws the reference when neither is measured', () => {
+    expect(fitToBox(0, 500, board)).toEqual(fitToWidth(500, board));
+    expect(fitToBox(500, 0, board)).toEqual(fitToWidth(500, board));
+    expect(fitToBox(0, 0, board)).toEqual({ size: 286, scale: 1 });
   });
 });

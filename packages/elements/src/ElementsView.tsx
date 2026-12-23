@@ -6,7 +6,7 @@ import {
   Pressable,
   StyleSheet,
 } from 'react-native';
-import { KnowletContext, getThemeColors, getAbstractColors } from '@iching-kt/core';
+import { KnowletContext, getThemeColors, getAbstractColors, scaleValue, useScaledStyles } from '@iching-kt/core';
 import { WuXingId, WU_XING_ORDER, getEmptyElementLabel, getTranslation, parseElementInput } from './data';
 
 // Pentagram node positions (percent of 300x300 canvas, centered at 150,150, r=110)
@@ -36,6 +36,7 @@ interface Props {
 }
 
 export function ElementsView({ context }: Props) {
+  const s = useScaledStyles(styles, context.scale ?? 1);
   const inputElement = parseElementInput(context.inputData);
   const [selected, setSelected] = useState<WuXingId | undefined>(inputElement);
 
@@ -57,18 +58,19 @@ export function ElementsView({ context }: Props) {
   // unselected so any element can be picked.
   if (!selected) {
     return (
-      <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={[styles.section, styles.empty, { backgroundColor: colors.surface }]}>
-          <Text style={styles.emptyIcon}>☯</Text>
-          <Text style={[styles.emptyLabel, { color: colors.textSecondary }]}>
+      <ScrollView style={[s.container, { backgroundColor: colors.background }]}>
+        <View style={[s.section, s.empty, { backgroundColor: colors.surface }]}>
+          <Text style={s.emptyIcon}>☯</Text>
+          <Text style={[s.emptyLabel, { color: colors.textSecondary }]}>
             {getEmptyElementLabel(context.language)}
           </Text>
         </View>
-        <View style={[styles.section, { backgroundColor: colors.surface }]}>
+        <View style={[s.section, { backgroundColor: colors.surface }]}>
           <PentagramDiagram
             selected={undefined}
             abstractColors={abstractColors}
             onNodePress={handleNodePress}
+            scale={context.scale ?? 1}
           />
         </View>
       </ScrollView>
@@ -91,25 +93,25 @@ export function ElementsView({ context }: Props) {
   };
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
+    <ScrollView style={[s.container, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { backgroundColor: elementColor }]}>
-        <Text style={[styles.headerChinese, { color: elementInk }]}>{elementData.chinese}</Text>
-        <Text style={[styles.headerPinyin, { color: elementInk }]}>{elementData.pinyin}</Text>
-        <Text style={[styles.headerName, { color: elementInk }]}>
+      <View style={[s.header, { backgroundColor: elementColor }]}>
+        <Text style={[s.headerChinese, { color: elementInk }]}>{elementData.chinese}</Text>
+        <Text style={[s.headerPinyin, { color: elementInk }]}>{elementData.pinyin}</Text>
+        <Text style={[s.headerName, { color: elementInk }]}>
           {selected.charAt(0).toUpperCase() + selected.slice(1)}
         </Text>
       </View>
 
       {/* Description */}
-      <View style={[styles.section, { backgroundColor: colors.surface }]}>
-        <Text style={[styles.description, { color: colors.text }]}>
+      <View style={[s.section, { backgroundColor: colors.surface }]}>
+        <Text style={[s.description, { color: colors.text }]}>
           {elementData.description}
         </Text>
       </View>
 
       {/* Correspondences table */}
-      <View style={[styles.section, { backgroundColor: colors.surface }]}>
+      <View style={[s.section, { backgroundColor: colors.surface }]}>
         {(
           [
             ['direction', elementData.direction],
@@ -119,56 +121,56 @@ export function ElementsView({ context }: Props) {
             ['taste',     elementData.taste],
           ] as [keyof typeof t.labels, string][]
         ).map(([key, value]) => (
-          <View key={key} style={[styles.row, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>
+          <View key={key} style={[s.row, { borderBottomColor: colors.border }]}>
+            <Text style={[s.rowLabel, { color: colors.textSecondary }]}>
               {t.labels[key]}
             </Text>
-            <Text style={[styles.rowValue, { color: colors.text }]}>{value}</Text>
+            <Text style={[s.rowValue, { color: colors.text }]}>{value}</Text>
           </View>
         ))}
       </View>
 
       {/* Cycles */}
-      <View style={[styles.section, { backgroundColor: colors.surface }]}>
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+      <View style={[s.section, { backgroundColor: colors.surface }]}>
+        <Text style={[s.sectionTitle, { color: colors.textSecondary }]}>
           {t.labels.generatingCycle}
         </Text>
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>
+        <View style={[s.row, { borderBottomColor: colors.border }]}>
+          <Text style={[s.rowLabel, { color: colors.textSecondary }]}>
             {t.labels.generates}
           </Text>
           <Text
             style={[
-              styles.rowValue,
+              s.rowValue,
               { color: abstractColors.elements[elementData.generates].activeColor },
             ]}
           >
             {t.elements[elementData.generates].chinese} {elementData.generates}
           </Text>
         </View>
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary, marginTop: 8 }]}>
+        <Text style={[s.sectionTitle, { color: colors.textSecondary, marginTop: scaleValue(8, context.scale ?? 1) }]}>
           {t.labels.overcomingCycle}
         </Text>
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>
+        <View style={[s.row, { borderBottomColor: colors.border }]}>
+          <Text style={[s.rowLabel, { color: colors.textSecondary }]}>
             {t.labels.overcomes}
           </Text>
           <Text
             style={[
-              styles.rowValue,
+              s.rowValue,
               { color: abstractColors.elements[elementData.overcomes].activeColor },
             ]}
           >
             {t.elements[elementData.overcomes].chinese} {elementData.overcomes}
           </Text>
         </View>
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>
+        <View style={[s.row, { borderBottomColor: colors.border }]}>
+          <Text style={[s.rowLabel, { color: colors.textSecondary }]}>
             {t.labels.overcomeBy}
           </Text>
           <Text
             style={[
-              styles.rowValue,
+              s.rowValue,
               { color: abstractColors.elements[elementData.overcomeBy].activeColor },
             ]}
           >
@@ -178,19 +180,20 @@ export function ElementsView({ context }: Props) {
       </View>
 
       {/* Pentagram diagram */}
-      <View style={[styles.section, { backgroundColor: colors.surface }]}>
+      <View style={[s.section, { backgroundColor: colors.surface }]}>
         <PentagramDiagram
           selected={selected}
           abstractColors={abstractColors}
           onNodePress={handleNodePress}
+          scale={context.scale ?? 1}
         />
       </View>
 
       {/* Emit buttons */}
-      <View style={[styles.section, styles.emitRow, { backgroundColor: colors.surface }]}>
+      <View style={[s.section, s.emitRow, { backgroundColor: colors.surface }]}>
         <Pressable
           style={[
-            styles.emitButton,
+            s.emitButton,
             { backgroundColor: elementDefaultColor, borderColor: elementColor },
           ]}
           onPress={handleTrigramPress}
@@ -198,13 +201,13 @@ export function ElementsView({ context }: Props) {
             context.showKnowletSelector('trigram', elementData.primaryTrigram)
           }
         >
-          <Text style={[styles.emitButtonText, { color: elementColor }]}>
+          <Text style={[s.emitButtonText, { color: elementColor }]}>
             {t.labels.trigram}: {elementData.primaryTrigram}
           </Text>
         </Pressable>
         <Pressable
           style={[
-            styles.emitButton,
+            s.emitButton,
             { backgroundColor: elementDefaultColor, borderColor: elementColor },
           ]}
           onPress={handleYinYangPress}
@@ -214,7 +217,7 @@ export function ElementsView({ context }: Props) {
             context.showKnowletSelector('yinyang', yy);
           }}
         >
-          <Text style={[styles.emitButtonText, { color: elementColor }]}>
+          <Text style={[s.emitButtonText, { color: elementColor }]}>
             {selected === 'metal' || selected === 'water' ? '陰 Yin' : '陽 Yang'}
           </Text>
         </Pressable>
@@ -230,12 +233,14 @@ interface PentagramProps {
   selected: WuXingId | undefined;
   abstractColors: ReturnType<typeof getAbstractColors>;
   onNodePress: (id: WuXingId) => void;
+  scale: number;
 }
 
 /** Pure React Native pentagram — uses absolute-positioned Views, no SVG dep required */
-function PentagramDiagram({ selected, abstractColors, onNodePress }: PentagramProps) {
+function PentagramDiagram({ selected, abstractColors, onNodePress, scale }: PentagramProps) {
+  const s = useScaledStyles(styles, scale);
   return (
-    <View style={[styles.pentagram, { width: CANVAS, height: CANVAS }]}>
+    <View style={[s.pentagram, { width: scaleValue(CANVAS, scale), height: scaleValue(CANVAS, scale) }]}>
       {/* We render nodes as colored circles; lines are omitted (no SVG) */}
       {/* Generate cycle: faint connecting dots rendered as thin bridges */}
       {WU_XING_ORDER.map((id) => {
@@ -254,20 +259,20 @@ function PentagramDiagram({ selected, abstractColors, onNodePress }: PentagramPr
             key={id}
             onPress={() => onNodePress(id)}
             style={[
-              styles.node,
+              s.node,
               {
-                left: pos.x - NODE_R,
-                top: pos.y - NODE_R,
-                width: NODE_R * 2,
-                height: NODE_R * 2,
-                borderRadius: NODE_R,
+                left: scaleValue(pos.x - NODE_R, scale),
+                top: scaleValue(pos.y - NODE_R, scale),
+                width: scaleValue(NODE_R * 2, scale),
+                height: scaleValue(NODE_R * 2, scale),
+                borderRadius: scaleValue(NODE_R, scale),
                 backgroundColor: isSelected ? aColor : dColor,
                 borderColor: aColor,
                 borderWidth: isSelected ? 3 : 1.5,
               },
             ]}
           >
-            <Text style={[styles.nodeChar, { color: isSelected ? abstractColors.elements[id].activeInk : aColor }]}>
+            <Text style={[s.nodeChar, { color: isSelected ? abstractColors.elements[id].activeInk : aColor }]}>
               {chinese}
             </Text>
           </Pressable>

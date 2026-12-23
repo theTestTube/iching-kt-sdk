@@ -68,6 +68,7 @@ export function KnowletCard({
 
   return (
     <ActionableElement
+      scale={scale}
       outputType="hexagram"
       value={meta.id}
       label={name}

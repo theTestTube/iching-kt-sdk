@@ -6,8 +6,7 @@ import {
   getTranslationSourceForLanguage,
   isOriginLanguage,
   CARD_TYPOGRAPHY,
-  CARD_SPACING,
-} from '@iching-kt/core';
+  CARD_SPACING, useScaledStyles } from '@iching-kt/core';
 import type { KnowletCardViewProps } from '@iching-kt/core';
 import type { SolarTimeData } from '@iching-kt/provider-solar-time';
 import type { EarthlyBranch } from '@iching-kt/provider-time';
@@ -29,6 +28,7 @@ function getBranchForMinutes(totalMinutes: number): EarthlyBranch {
  * HoursCardView - Compact card showing the current hour's sovereign hexagram.
  */
 export function HoursCardView({ context, compact }: KnowletCardViewProps) {
+  const s = useScaledStyles(styles, context.scale ?? 1);
   const colors = getThemeColors(context.colorScheme);
   const solarTime = context.situations['solar-time'] as SolarTimeData | undefined;
 
@@ -37,9 +37,9 @@ export function HoursCardView({ context, compact }: KnowletCardViewProps) {
   // would wrongly read as "no data".
   if (!solarTime) {
     return (
-      <View style={styles.content}>
-        <Text style={[styles.icon, compact && styles.iconCompact]}>⏰</Text>
-        <Text style={[styles.label, { color: colors.textSecondary }]}>
+      <View style={s.content}>
+        <Text style={[s.icon, compact && s.iconCompact]}>⏰</Text>
+        <Text style={[s.label, { color: colors.textSecondary }]}>
           {context.language === 'zh' ? '時辰' : context.language === 'es' ? 'Hora' : 'Hour'}
         </Text>
       </View>
@@ -61,17 +61,17 @@ export function HoursCardView({ context, compact }: KnowletCardViewProps) {
   const branchInfo = t.branches[branch];
 
   return (
-    <View style={styles.content}>
-      <View style={styles.row}>
+    <View style={s.content}>
+      <View style={s.row}>
         <Text style={[styles.unicode, compact && styles.unicodeCompact, { color: colors.text }]}>
           {hex.unicode}
         </Text>
-        <View style={styles.info}>
-          <Text style={[styles.branchName, { color: colors.textTertiary }]}>
+        <View style={s.info}>
+          <Text style={[s.branchName, { color: colors.textTertiary }]}>
             {branchInfo.chinese} {branchInfo.timeRange}
           </Text>
           <Text
-            style={[styles.name, { color: colors.text }, compact && styles.nameCompact]}
+            style={[s.name, { color: colors.text }, compact && s.nameCompact]}
             numberOfLines={1}
           >
             {name}
@@ -104,7 +104,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: CARD_SPACING.gap,
   },
-  // In-row hexagram glyph sized to the info row, not the display-icon role.
+  // scale-exempt: hours-row-glyph — in-row hexagram glyph sized to the info row, not the display-icon role.
+  // Read as `styles.unicode`, never through the scaled map.
   unicode: {
     fontSize: 24,
   },

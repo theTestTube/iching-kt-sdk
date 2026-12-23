@@ -4,6 +4,7 @@ import { BackHandler } from 'react-native';
 import type { KnowletContext } from './types';
 import { ActionableElement } from './ActionableElement';
 import { getThemeColors } from './theme';
+import { useScaledStyles } from './scale';
 import { getTranslationSourceForLanguage } from './translations';
 import { getHexagram, getHexagramTranslationBySource, type TranslationSource } from '@iching-kt/data-hexagrams';
 
@@ -18,6 +19,7 @@ const TRIGRAM_SYMBOLS: Record<string, string> = {
 };
 
 export function HexagramDetailView({ context, hexagramNumber }: Props) {
+  const s = useScaledStyles(styles, context.scale ?? 1);
   const colors = getThemeColors(context.colorScheme);
 
   // Handle Android hardware back button to go back in knowlet history
@@ -41,8 +43,8 @@ export function HexagramDetailView({ context, hexagramNumber }: Props) {
 
   if (!hexagram || !translation) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[styles.error, { color: colors.textSecondary }]}>Hexagram not found</Text>
+      <View style={[s.container, { backgroundColor: colors.background }]}>
+        <Text style={[s.error, { color: colors.textSecondary }]}>Hexagram not found</Text>
       </View>
     );
   }
@@ -57,30 +59,31 @@ export function HexagramDetailView({ context, hexagramNumber }: Props) {
   };
 
   return (
-    <View style={[styles.wrapper, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-        <Pressable onPress={() => context.popView?.()} style={[styles.backButton, { backgroundColor: colors.surfaceSecondary }]} accessibilityLabel="Go back" accessibilityRole="button">
-          <Text style={[styles.backIcon, { color: colors.primary }]}>←</Text>
-          <Text style={[styles.backButtonText, { color: colors.primary }]}>
+    <View style={[s.wrapper, { backgroundColor: colors.background }]}>
+      <View style={[s.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+        <Pressable onPress={() => context.popView?.()} style={[s.backButton, { backgroundColor: colors.surfaceSecondary }]} accessibilityLabel="Go back" accessibilityRole="button">
+          <Text style={[s.backIcon, { color: colors.primary }]}>←</Text>
+          <Text style={[s.backButtonText, { color: colors.primary }]}>
             {context.language === 'es' ? 'Atrás' : 'Back'}
           </Text>
         </Pressable>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>#{hexagram.number}</Text>
+        <Text style={[s.headerTitle, { color: colors.text }]}>#{hexagram.number}</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.heroSection}>
-          <Text style={[styles.unicode, { color: colors.text }]}>{hexagram.unicode}</Text>
-          <Text style={[styles.chinese, { color: colors.text }]}>{hexagram.chinese}</Text>
-          <Text style={[styles.pinyin, { color: colors.textSecondary }]}>{hexagram.pinyin}</Text>
+      <ScrollView contentContainerStyle={s.scrollContent}>
+        <View style={s.heroSection}>
+          <Text style={[s.unicode, { color: colors.text }]}>{hexagram.unicode}</Text>
+          <Text style={[s.chinese, { color: colors.text }]}>{hexagram.chinese}</Text>
+          <Text style={[s.pinyin, { color: colors.textSecondary }]}>{hexagram.pinyin}</Text>
         </View>
 
-        <Text style={[styles.name, { color: colors.text }]}>{translation.name}</Text>
-        <Text style={[styles.meaning, { color: colors.textSecondary }]}>{translation.meaning}</Text>
+        <Text style={[s.name, { color: colors.text }]}>{translation.name}</Text>
+        <Text style={[s.meaning, { color: colors.textSecondary }]}>{translation.meaning}</Text>
 
         {/* Actionable trigrams */}
-        <View style={styles.trigramRow}>
+        <View style={s.trigramRow}>
           <ActionableElement
+            scale={context.scale ?? 1}
             outputType="trigram"
             value={hexagram.upperTrigram}
             label={`Upper trigram: ${hexagram.upperTrigram}`}
@@ -88,16 +91,17 @@ export function HexagramDetailView({ context, hexagramNumber }: Props) {
             onLongPress={() => handleTrigramLongPress(hexagram.upperTrigram)}
             isActive={false}
             colorScheme={context.colorScheme}
-            style={styles.trigramBox}
+            style={s.trigramBox}
           >
-            <Text style={[styles.trigramLabel, { color: colors.textTertiary }]}>
+            <Text style={[s.trigramLabel, { color: colors.textTertiary }]}>
               {context.language === 'es' ? 'Superior' : 'Upper'}
             </Text>
-            <Text style={[styles.trigramSymbol, { color: colors.text }]}>{TRIGRAM_SYMBOLS[hexagram.upperTrigram]}</Text>
-            <Text style={[styles.trigramValue, { color: colors.text }]}>{hexagram.upperTrigram}</Text>
+            <Text style={[s.trigramSymbol, { color: colors.text }]}>{TRIGRAM_SYMBOLS[hexagram.upperTrigram]}</Text>
+            <Text style={[s.trigramValue, { color: colors.text }]}>{hexagram.upperTrigram}</Text>
           </ActionableElement>
 
           <ActionableElement
+            scale={context.scale ?? 1}
             outputType="trigram"
             value={hexagram.lowerTrigram}
             label={`Lower trigram: ${hexagram.lowerTrigram}`}
@@ -105,33 +109,33 @@ export function HexagramDetailView({ context, hexagramNumber }: Props) {
             onLongPress={() => handleTrigramLongPress(hexagram.lowerTrigram)}
             isActive={false}
             colorScheme={context.colorScheme}
-            style={styles.trigramBox}
+            style={s.trigramBox}
           >
-            <Text style={[styles.trigramLabel, { color: colors.textTertiary }]}>
+            <Text style={[s.trigramLabel, { color: colors.textTertiary }]}>
               {context.language === 'es' ? 'Inferior' : 'Lower'}
             </Text>
-            <Text style={[styles.trigramSymbol, { color: colors.text }]}>{TRIGRAM_SYMBOLS[hexagram.lowerTrigram]}</Text>
-            <Text style={[styles.trigramValue, { color: colors.text }]}>{hexagram.lowerTrigram}</Text>
+            <Text style={[s.trigramSymbol, { color: colors.text }]}>{TRIGRAM_SYMBOLS[hexagram.lowerTrigram]}</Text>
+            <Text style={[s.trigramValue, { color: colors.text }]}>{hexagram.lowerTrigram}</Text>
           </ActionableElement>
         </View>
 
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textTertiary }]}>
+        <View style={s.section}>
+          <Text style={[s.sectionTitle, { color: colors.textTertiary }]}>
             {context.language === 'es' ? 'El Dictamen' : 'The Judgment'}
           </Text>
-          <Text style={[styles.sectionText, { color: colors.text }]}>{translation.judgment}</Text>
+          <Text style={[s.sectionText, { color: colors.text }]}>{translation.judgment}</Text>
         </View>
 
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textTertiary }]}>
+        <View style={s.section}>
+          <Text style={[s.sectionTitle, { color: colors.textTertiary }]}>
             {context.language === 'es' ? 'La Imagen' : 'The Image'}
           </Text>
-          <Text style={[styles.sectionText, { color: colors.text }]}>{translation.image}</Text>
+          <Text style={[s.sectionText, { color: colors.text }]}>{translation.image}</Text>
         </View>
 
-        <View style={[styles.binarySection, { borderTopColor: colors.border }]}>
-          <Text style={[styles.binaryLabel, { color: colors.textTertiary }]}>Binary</Text>
-          <Text style={[styles.binaryValue, { color: colors.text }]}>{hexagram.binary}</Text>
+        <View style={[s.binarySection, { borderTopColor: colors.border }]}>
+          <Text style={[s.binaryLabel, { color: colors.textTertiary }]}>Binary</Text>
+          <Text style={[s.binaryValue, { color: colors.text }]}>{hexagram.binary}</Text>
         </View>
       </ScrollView>
     </View>

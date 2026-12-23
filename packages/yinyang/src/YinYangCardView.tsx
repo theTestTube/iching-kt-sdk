@@ -1,9 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { KnowletCardViewProps, getThemeColors, getAbstractColors, CARD_TYPOGRAPHY, CARD_SPACING } from '@iching-kt/core';
+import { KnowletCardViewProps, getThemeColors, getAbstractColors, CARD_TYPOGRAPHY, CARD_SPACING, useScaledStyles } from '@iching-kt/core';
 import { getTranslation, parseYinYangInput } from './data';
 
 export function YinYangCardView({ context, compact }: KnowletCardViewProps) {
+  const s = useScaledStyles(styles, context.scale ?? 1);
   const colors = getThemeColors(context.colorScheme);
   const abstractColors = getAbstractColors(context.colorScheme);
 
@@ -12,9 +13,9 @@ export function YinYangCardView({ context, compact }: KnowletCardViewProps) {
 
   if (!polarity || !t.polarities[polarity]) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.surface }]}>
-        <Text style={styles.icon}>☯</Text>
-        <Text style={[styles.label, { color: colors.textSecondary }]}>
+      <View style={[s.container, { backgroundColor: colors.surface }]}>
+        <Text style={s.icon}>☯</Text>
+        <Text style={[s.label, { color: colors.textSecondary }]}>
           {context.language === 'zh' ? '陰陽' : context.language === 'es' ? 'Yin/Yang' : 'Yin/Yang'}
         </Text>
       </View>
@@ -26,17 +27,17 @@ export function YinYangCardView({ context, compact }: KnowletCardViewProps) {
   const textColor = abstractColors.yinyang[polarity].activeInk;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface }]}>
+    <View style={[s.container, { backgroundColor: colors.surface }]}>
       <View style={[styles.badge, { backgroundColor: aColor }]}>
         <Text style={[styles.chinese, { fontSize: compact ? 22 : 28, color: textColor }]}>
           {info.chinese}
         </Text>
       </View>
-      <Text style={[styles.name, { color: colors.text }]}>{info.pinyin}</Text>
+      <Text style={[s.name, { color: colors.text }]}>{info.pinyin}</Text>
       {explanation && (
         <Text
           testID="yinyang-card-explanation"
-          style={[styles.explanation, { color: colors.textSecondary }]}
+          style={[s.explanation, { color: colors.textSecondary }]}
           numberOfLines={compact ? 3 : undefined}
         >
           {explanation}
@@ -64,7 +65,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Badge glyph sized to the 52px badge, not the content-text scale.
+  // scale-exempt: badge — the 52px badge and its glyph keep one fixed size together; both are read
+  // as `styles.badge` and `styles.chinese`, never through the scaled map.
   chinese: {
     fontWeight: 'bold',
   },

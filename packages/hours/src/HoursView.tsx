@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, Text, Pressable, Animated, StyleSheet, ScrollView } from 'react-native';
-import { KnowletContext, ActionableElement, getThemeColors, getAbstractColors, TemporalNavigator, AnimatedProgressBar, isOriginLanguage, HexagramCard } from '@iching-kt/core';
+import { KnowletContext, ActionableElement, getThemeColors, getAbstractColors, TemporalNavigator, AnimatedProgressBar, isOriginLanguage, HexagramCard, scaleValue, useScaledStyles } from '@iching-kt/core';
 import type { TemporalNavigationState } from '@iching-kt/core';
 import type { SolarTimeData } from '@iching-kt/provider-solar-time';
 import type { EarthlyBranch } from '@iching-kt/provider-time';
@@ -86,6 +86,7 @@ function getBranchProgress(offset: number, currentProgress: number): number {
 }
 
 export function HoursView({ context }: Props) {
+  const s = useScaledStyles(styles, context.scale ?? 1);
   const [viewingOffset, setViewingOffset] = useState(0);
   const solarTimeData = context.situations['solar-time'] as SolarTimeData | undefined;
   const t = getTranslation(context.language);
@@ -95,8 +96,8 @@ export function HoursView({ context }: Props) {
   if (!solarTimeData) {
     const loadingText = context.language === 'zh' ? '載入中...' : context.language === 'es' ? 'Cargando...' : 'Loading...';
     return (
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[styles.loading, { color: colors.textSecondary }]}>{loadingText}</Text>
+      <View style={[s.container, { backgroundColor: colors.background }]}>
+        <Text style={[s.loading, { color: colors.textSecondary }]}>{loadingText}</Text>
       </View>
     );
   }
@@ -154,7 +155,7 @@ export function HoursView({ context }: Props) {
     const { fadeAnim } = navigation;
 
     return (
-      <ScrollView contentContainerStyle={[styles.scrollContainer, { backgroundColor: colors.background }]}>
+      <ScrollView contentContainerStyle={[s.scrollContainer, { backgroundColor: colors.background }]}>
 
         {/* Sliding header carousel: previous / current / next */}
         <SlidingHourHeader
@@ -163,25 +164,26 @@ export function HoursView({ context }: Props) {
           hideOriginRef={isOriginLanguage(context.language)}
           textColor={colors.text}
           textSecondaryColor={colors.textSecondary}
+          scale={context.scale ?? 1}
         />
 
         {/* Static navigation group: arrows, time range, progress bars */}
-        <View style={styles.timeRangeRow}>
+        <View style={s.timeRangeRow}>
           <Pressable
             onPress={navigation.onPrevious ?? undefined}
             disabled={!navigation.onPrevious}
             hitSlop={12}
-            style={styles.arrowButton}
+            style={s.arrowButton}
           >
             <Text style={[
-              styles.arrow,
+              s.arrow,
               { color: navigation.onPrevious ? colors.text : colors.textTertiary },
             ]}>
               ◀
             </Text>
           </Pressable>
 
-          <Text style={[styles.timeRange, { color: colors.textSecondary }]}>
+          <Text style={[s.timeRange, { color: colors.textSecondary }]}>
             {getCivilTimeRange(branch, solarTimeData.solarOffsetMinutes)}
           </Text>
 
@@ -189,10 +191,10 @@ export function HoursView({ context }: Props) {
             onPress={navigation.onNext ?? undefined}
             disabled={!navigation.onNext}
             hitSlop={12}
-            style={styles.arrowButton}
+            style={s.arrowButton}
           >
             <Text style={[
-              styles.arrow,
+              s.arrow,
               { color: navigation.onNext ? colors.text : colors.textTertiary },
             ]}>
               ▶
@@ -200,18 +202,18 @@ export function HoursView({ context }: Props) {
           </Pressable>
         </View>
 
-        <View style={styles.progressContainer}>
+        <View style={s.progressContainer}>
           <AnimatedProgressBar
             progress={progress}
             color={elementColor}
             trackColor={colors.border}
-            height={6}
-            borderRadius={3}
+            height={scaleValue(6, context.scale ?? 1)}
+            borderRadius={scaleValue(3, context.scale ?? 1)}
           />
         </View>
 
-        <View style={styles.dayProgressContainer}>
-          <View style={styles.dayProgressTrack}>
+        <View style={s.dayProgressContainer}>
+          <View style={s.dayProgressTrack}>
             {BRANCH_ORDER.map((b, i) => {
               const isViewing = i === viewingBranchIndex;
               const segmentInfo = t.branches[b];
@@ -224,12 +226,12 @@ export function HoursView({ context }: Props) {
                 <View
                   key={b}
                   style={[
-                    styles.daySegment,
+                    s.daySegment,
                     {
                       backgroundColor: segmentColor,
                     },
-                    i === 0 && styles.daySegmentFirst,
-                    i === 11 && styles.daySegmentLast,
+                    i === 0 && s.daySegmentFirst,
+                    i === 11 && s.daySegmentLast,
                   ]}
                 />
               );
@@ -238,11 +240,12 @@ export function HoursView({ context }: Props) {
         </View>
 
         {/* Lower fading section: details content */}
-        <Animated.View style={[styles.fadingSection, { opacity: fadeAnim }]}>
-          <Text style={[styles.description, { color: colors.textSecondary }]}>{info.description}</Text>
+        <Animated.View style={[s.fadingSection, { opacity: fadeAnim }]}>
+          <Text style={[s.description, { color: colors.textSecondary }]}>{info.description}</Text>
 
-          <View style={styles.badgesRow}>
+          <View style={s.badgesRow}>
             <ActionableElement
+              scale={context.scale ?? 1}
               outputType="element"
               value={elementKey}
               label={info.element}
@@ -250,12 +253,13 @@ export function HoursView({ context }: Props) {
               onLongPress={handleElementLongPress}
               isActive={true}
               activeColor={elementColor}
-              style={styles.badge}
+              style={s.badge}
             >
-              <Text style={[styles.badgeText, { color: elementColors.activeInk }]}>{info.element}</Text>
+              <Text style={[s.badgeText, { color: elementColors.activeInk }]}>{info.element}</Text>
             </ActionableElement>
 
             <ActionableElement
+              scale={context.scale ?? 1}
               outputType="yinyang"
               value={info.yinYang}
               label={info.yinYang === 'yang' ? 'Yang' : 'Yin'}
@@ -263,9 +267,9 @@ export function HoursView({ context }: Props) {
               onLongPress={handleYinYangLongPress}
               isActive={true}
               activeColor={info.yinYang === 'yang' ? abstractColors.yinyang.yang.activeColor : abstractColors.yinyang.yin.activeColor}
-              style={styles.badge}
+              style={s.badge}
             >
-              <Text style={[styles.badgeText, { color: (info.yinYang === 'yang' ? abstractColors.yinyang.yang : abstractColors.yinyang.yin).activeInk }]}>
+              <Text style={[s.badgeText, { color: (info.yinYang === 'yang' ? abstractColors.yinyang.yang : abstractColors.yinyang.yin).activeInk }]}>
                 {info.yinYang === 'yang' ? '☯ Yang' : '☯ Yin'}
               </Text>
             </ActionableElement>
@@ -277,18 +281,18 @@ export function HoursView({ context }: Props) {
             label={t.labels.sovereignHexagram}
             onPress={handleHexagramPress}
             onLongPress={handleHexagramLongPress}
-            style={styles.hexagramCard}
+            style={s.hexagramCard}
           />
 
-          <View style={[styles.infoCard, { backgroundColor: colors.surfaceSecondary }]}>
-            <View style={styles.infoRow}>
-              <Text style={[styles.label, { color: colors.textTertiary }]}>{t.labels.organ}</Text>
-              <Text style={[styles.value, { color: colors.text }]}>{info.organ}</Text>
+          <View style={[s.infoCard, { backgroundColor: colors.surfaceSecondary }]}>
+            <View style={s.infoRow}>
+              <Text style={[s.label, { color: colors.textTertiary }]}>{t.labels.organ}</Text>
+              <Text style={[s.value, { color: colors.text }]}>{info.organ}</Text>
             </View>
-            <View style={[styles.divider, { backgroundColor: colors.border }]} />
-            <View style={styles.infoRow}>
-              <Text style={[styles.label, { color: colors.textTertiary }]}>{t.labels.activity}</Text>
-              <Text style={[styles.value, { color: colors.text }]}>{info.activity}</Text>
+            <View style={[s.divider, { height: 1, backgroundColor: colors.border }]} />
+            <View style={s.infoRow}>
+              <Text style={[s.label, { color: colors.textTertiary }]}>{t.labels.activity}</Text>
+              <Text style={[s.value, { color: colors.text }]}>{info.activity}</Text>
             </View>
           </View>
         </Animated.View>

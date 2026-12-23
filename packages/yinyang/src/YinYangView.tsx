@@ -6,7 +6,7 @@ import {
   Pressable,
   StyleSheet,
 } from 'react-native';
-import { KnowletContext, getThemeColors, getAbstractColors } from '@iching-kt/core';
+import { KnowletContext, getThemeColors, getAbstractColors, scaleValue, useScaledStyles } from '@iching-kt/core';
 import { YinYangId, YIN_YANG_ORDER, getTranslation, parseYinYangInput } from './data';
 
 interface Props {
@@ -14,6 +14,7 @@ interface Props {
 }
 
 export function YinYangView({ context }: Props) {
+  const s = useScaledStyles(styles, context.scale ?? 1);
   const inputPolarity = parseYinYangInput(context.inputData).polarity;
   const [selected, setSelected] = useState<YinYangId>(inputPolarity ?? 'yin');
 
@@ -36,9 +37,9 @@ export function YinYangView({ context }: Props) {
   };
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
+    <ScrollView style={[s.container, { backgroundColor: colors.background }]}>
       {/* Toggle */}
-      <View style={[styles.toggle, { backgroundColor: colors.surface }]}>
+      <View style={[s.toggle, { backgroundColor: colors.surface }]}>
         {YIN_YANG_ORDER.map((id) => {
           const isActive = id === selected;
           const ac = abstractColors.yinyang[id].activeColor;
@@ -47,15 +48,15 @@ export function YinYangView({ context }: Props) {
             <Pressable
               key={id}
               style={[
-                styles.toggleButton,
+                s.toggleButton,
                 { backgroundColor: isActive ? ac : colors.background, borderColor: ac },
               ]}
               onPress={() => handlePolarityPress(id)}
             >
-              <Text style={[styles.toggleChar, { color: isActive ? tc : ac }]}>
+              <Text style={[s.toggleChar, { color: isActive ? tc : ac }]}>
                 {t.polarities[id].chinese}
               </Text>
-              <Text style={[styles.togglePinyin, { color: isActive ? tc : colors.textSecondary }]}>
+              <Text style={[s.togglePinyin, { color: isActive ? tc : colors.textSecondary }]}>
                 {t.polarities[id].pinyin}
               </Text>
             </Pressable>
@@ -64,29 +65,29 @@ export function YinYangView({ context }: Props) {
       </View>
 
       {/* Header */}
-      <View style={[styles.header, { backgroundColor: aColor }]}>
-        <Text style={[styles.headerChinese, { color: headerTextColor }]}>{info.chinese}</Text>
-        <Text style={[styles.headerPinyin, { color: headerTextColor }]}>
+      <View style={[s.header, { backgroundColor: aColor }]}>
+        <Text style={[s.headerChinese, { color: headerTextColor }]}>{info.chinese}</Text>
+        <Text style={[s.headerPinyin, { color: headerTextColor }]}>
           {info.pinyin}
         </Text>
       </View>
 
       {/* Description */}
-      <View style={[styles.section, { backgroundColor: colors.surface }]}>
-        <Text style={[styles.description, { color: colors.text }]}>{info.description}</Text>
+      <View style={[s.section, { backgroundColor: colors.surface }]}>
+        <Text style={[s.description, { color: colors.text }]}>{info.description}</Text>
       </View>
 
       {/* Qualities */}
-      <View style={[styles.section, { backgroundColor: colors.surface }]}>
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+      <View style={[s.section, { backgroundColor: colors.surface }]}>
+        <Text style={[s.sectionTitle, { color: colors.textSecondary }]}>
           {t.labels.qualities}
         </Text>
-        <View style={styles.qualitiesWrap}>
+        <View style={s.qualitiesWrap}>
           {info.qualities.map((q, i) => (
             <View
               key={i}
               style={[
-                styles.chip,
+                s.chip,
                 {
                   backgroundColor: i < 3 ? aColor : dColor,
                   borderColor: aColor,
@@ -95,7 +96,7 @@ export function YinYangView({ context }: Props) {
             >
               <Text
                 style={[
-                  styles.chipText,
+                  s.chipText,
                   {
                     color: i < 3
                       ? headerTextColor
@@ -111,13 +112,13 @@ export function YinYangView({ context }: Props) {
       </View>
 
       {/* Element emit button */}
-      <View style={[styles.section, styles.emitRow, { backgroundColor: colors.surface, marginBottom: 24 }]}>
+      <View style={[s.section, s.emitRow, { backgroundColor: colors.surface, marginBottom: scaleValue(24, context.scale ?? 1) }]}>
         <Pressable
-          style={[styles.emitButton, { backgroundColor: dColor, borderColor: aColor }]}
+          style={[s.emitButton, { backgroundColor: dColor, borderColor: aColor }]}
           onPress={handleElementPress}
           onLongPress={() => context.showKnowletSelector('element', info.elementId)}
         >
-          <Text style={[styles.emitButtonText, { color: aColor }]}>
+          <Text style={[s.emitButtonText, { color: aColor }]}>
             {t.labels.element}: {info.elementLabel}
           </Text>
         </Pressable>

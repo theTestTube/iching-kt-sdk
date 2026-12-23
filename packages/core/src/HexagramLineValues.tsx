@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { ColorScheme } from './types';
 import { getAbstractColors, getThemeColors, inkOn } from './theme';
+import { useScaledStyles } from './scale';
 
 interface HexagramLineValuesProps {
   /** Array of 6 line values (index 0 = line 1 bottom). Values: 6|7|8|9|null */
@@ -14,6 +15,9 @@ interface HexagramLineValuesProps {
   colorScheme?: ColorScheme;
   /** Custom style for the outer container */
   style?: StyleProp<ViewStyle>;
+
+  /** Screen-scale factor (#902); `1` leaves the styles unchanged. */
+  scale?: number;
 }
 
 /**
@@ -34,7 +38,9 @@ export function HexagramLineValues({
   size = 40,
   colorScheme = 'light',
   style,
+  scale = 1,
 }: HexagramLineValuesProps) {
+  const s = useScaledStyles(styles, scale);
   const abstractColors = getAbstractColors(colorScheme);
   const themeColors = getThemeColors(colorScheme);
 
@@ -48,7 +54,7 @@ export function HexagramLineValues({
   const displayOrder = [5, 4, 3, 2, 1, 0];
 
   return (
-    <View style={[styles.container, { width: size }, style]}>
+    <View style={[s.container, { width: size }, style]}>
       {displayOrder.map((lineIdx, displayIdx) => {
         const value = lines[lineIdx] ?? null;
         const isActive = lineIdx === activeIndex;
@@ -68,12 +74,12 @@ export function HexagramLineValues({
 
         // Line segments shared between normal and changing render paths
         const lineSegments = isYang || isNull ? (
-          <View style={[styles.solidLine, { backgroundColor: lineColor, height: lineHeight }]} />
+          <View style={[s.solidLine, { backgroundColor: lineColor, height: lineHeight }]} />
         ) : (
           <>
-            <View style={[styles.yinSegment, { backgroundColor: lineColor, height: lineHeight }]} />
+            <View style={[s.yinSegment, { backgroundColor: lineColor, height: lineHeight }]} />
             <View style={{ width: yinGapWidth }} />
-            <View style={[styles.yinSegment, { backgroundColor: lineColor, height: lineHeight }]} />
+            <View style={[s.yinSegment, { backgroundColor: lineColor, height: lineHeight }]} />
           </>
         );
 
@@ -81,12 +87,12 @@ export function HexagramLineValues({
           <View
             key={lineIdx}
             style={[
-              styles.lineRow,
+              s.lineRow,
               { height: slotHeight },
               isActive && { backgroundColor: themeColors.surface },
             ]}
           >
-            <View style={[StyleSheet.absoluteFill, styles.lineArea]}>
+            <View style={[StyleSheet.absoluteFill, s.lineArea]}>
               {lineSegments}
             </View>
             {isChanging && (() => {

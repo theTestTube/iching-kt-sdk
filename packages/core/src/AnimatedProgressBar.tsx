@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { View, StyleSheet, Animated, Easing } from 'react-native';
+import { useScaledStyles } from './scale';
 
 export interface AnimatedProgressBarProps {
   /** Progress value 0.0 to 1.0 */
@@ -22,6 +23,9 @@ export interface AnimatedProgressBarProps {
 
   /** Container style */
   style?: any;
+
+  /** Screen-scale factor (#902); `1` leaves the styles unchanged. */
+  scale?: number;
 }
 
 export function AnimatedProgressBar({
@@ -32,7 +36,9 @@ export function AnimatedProgressBar({
   animationDuration = 500,
   borderRadius = 3,
   style,
+  scale = 1,
 }: AnimatedProgressBarProps) {
+  const s = useScaledStyles(styles, scale);
   const widthAnim = useRef(new Animated.Value(progress)).current;
 
   useEffect(() => {
@@ -50,10 +56,10 @@ export function AnimatedProgressBar({
   });
 
   return (
-    <View style={[styles.track, { backgroundColor: trackColor, height, borderRadius }, style]}>
+    <View style={[s.track, { backgroundColor: trackColor, height, borderRadius }, style]}>
       <Animated.View
         style={[
-          styles.fill,
+          s.fill,
           {
             backgroundColor: color,
             width: animatedWidth,

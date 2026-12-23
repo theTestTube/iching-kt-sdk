@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 /**
@@ -144,4 +145,12 @@ function scaleStyleObject(
  */
 export function scaleStyles<T extends Record<string, unknown>>(styles: T, scale: number): T {
   return scaleStyleObject(styles, scale) as T;
+}
+
+/**
+ * `scaleStyles` for a component: the scaled map at `scale`, memoised, or `styles` itself at
+ * scale 1 so the rendered tree is unchanged. Call it before any early return.
+ */
+export function useScaledStyles<T extends Record<string, unknown>>(styles: T, scale = 1): T {
+  return useMemo(() => (scale === 1 ? styles : scaleStyles(styles, scale)), [styles, scale]);
 }

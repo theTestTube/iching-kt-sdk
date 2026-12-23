@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { View, StyleSheet, Animated } from 'react-native';
+import { useScaledStyles } from './scale';
 
 export interface TemporalNavigationState {
   isTransitioning: boolean;
@@ -32,6 +33,9 @@ export interface TemporalNavigatorProps<T> {
 
   /** Animation duration in ms (default: 300) */
   animationDuration?: number;
+
+  /** Screen-scale factor (#902); `1` leaves the styles unchanged. */
+  scale?: number;
 }
 
 export function TemporalNavigator<T>({
@@ -42,7 +46,9 @@ export function TemporalNavigator<T>({
   onNext,
   renderContent,
   animationDuration = 300,
+  scale = 1,
 }: TemporalNavigatorProps<T>) {
+  const s = useScaledStyles(styles, scale);
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [pendingFadeIn, setPendingFadeIn] = useState(false);
@@ -100,7 +106,7 @@ export function TemporalNavigator<T>({
   };
 
   return (
-    <View style={styles.container}>
+    <View style={s.container}>
       {renderContent(current, navigation)}
     </View>
   );

@@ -69,4 +69,21 @@ describe('board geometry', () => {
     expect(branchesCircleGeometry(0).ring).toBe(340);
     expect(hexagramMatrixGeometry(0).cell).toBe(38);
   });
+
+  it('leaves room for the screen-scaled padding at a scale above 1', () => {
+    const s = 1.1;
+    const boards: Array<[string, (w: number) => number, number]> = [
+      ['loshu', (w) => { const g = loShuGeometry(w, s); return g.cell * 3 + g.gap * 2; }, 20],
+      ['hetu', (w) => { const g = heTuGeometry(w, s); return g.element * 3 + g.rowGap * 2; }, 20],
+      ['branches', (w) => branchesCircleGeometry(w, s).ring, 20],
+      ['matrix', (w) => { const g = hexagramMatrixGeometry(w, s); return g.cell * 8 + g.margin * 16 + g.rowHeader; }, 8],
+    ];
+    for (const [name, footprint, padding] of boards) {
+      expect([name, footprint(320) + 2 * padding * s <= 320 + 1e-6]).toEqual([name, true]);
+    }
+  });
+
+  it('keeps the reference footprint at scale 1 whatever the padding', () => {
+    expect(loShuGeometry(326, 1)).toEqual(loShuGeometry(326));
+  });
 });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { KnowletContext, ActionableElement, getThemeColors, getAbstractColors } from '@iching-kt/core';
+import { KnowletContext, ActionableElement, scaleValue, useScaledStyles, getThemeColors, getAbstractColors } from '@iching-kt/core';
 import { getHexagram } from '@iching-kt/data-hexagrams';
 import { resolveActiveBranch } from '../cards/situationInputs';
 import type { EarthlyBranch } from '@iching-kt/provider-time';
@@ -30,8 +30,13 @@ export const HEXAGRAM_MATRIX: number[][] = [
 
 export function HexagramMatrixView({ context }: Props) {
   const [containerWidth, setContainerWidth] = useState(0);
-  const g = hexagramMatrixGeometry(containerWidth);
+  const s = context.scale ?? 1;
+  const g = hexagramMatrixGeometry(containerWidth, s);
   const k = g.scale;
+  // The board's cells and glyphs come from the width-fit geometry (scale-exempt: square-cell-glyph);
+  // the title, subtitle, legend and container padding take the screen scale on top.
+  const sc = (value: number) => scaleValue(value * k, s);
+  const styles = useScaledStyles(baseStyles, s);
   const currentBranch = resolveActiveBranch(context);
   const currentSovereign = currentBranch ? getSovereignHexagram(currentBranch) : null;
   const activeHexagram = currentSovereign?.hexagramNumber;
@@ -54,10 +59,10 @@ export function HexagramMatrixView({ context }: Props) {
       contentContainerStyle={[styles.scrollContainer, { backgroundColor: colors.background }]}
       onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
     >
-      <Text style={[styles.title, { fontSize: 24 * k, marginBottom: 4 * k, color: colors.text }]}>
+      <Text style={[styles.title, { fontSize: sc(24), marginBottom: sc(4), color: colors.text }]}>
         {context.language === 'es' ? 'Matriz de Hexagramas' : 'Hexagram Matrix'}
       </Text>
-      <Text style={{ fontSize: 14 * k, marginBottom: 16 * k, color: colors.textSecondary }}>六十四卦 (64 Hexagrams)</Text>
+      <Text style={{ fontSize: sc(14), marginBottom: sc(16), color: colors.textSecondary }}>六十四卦 (64 Hexagrams)</Text>
 
       {/* Column headers */}
       <View style={[styles.headerRow, { marginBottom: g.gap }]}>
@@ -124,33 +129,33 @@ export function HexagramMatrixView({ context }: Props) {
 
       <View style={{
         flexDirection: 'row',
-        gap: 24 * k,
-        marginTop: 16 * k,
-        padding: 12 * k,
-        borderRadius: 8 * k,
+        gap: sc(24),
+        marginTop: sc(16),
+        padding: sc(12),
+        borderRadius: sc(8),
         backgroundColor: colors.surfaceSecondary,
       }}>
-        <View style={[styles.legendItem, { gap: 6 * k }]}>
+        <View style={[styles.legendItem, { gap: sc(6) }]}>
           <View style={{
-            width: 12 * k,
-            height: 12 * k,
-            borderRadius: 2 * k,
+            width: sc(12),
+            height: sc(12),
+            borderRadius: sc(2),
             backgroundColor: context.colorScheme === 'dark' ? '#5dade2' : '#1a1a2e',
           }} />
-          <Text style={{ fontSize: 12 * k, color: colors.text }}>
+          <Text style={{ fontSize: sc(12), color: colors.text }}>
             {context.language === 'es' ? 'Actual' : 'Current'}
           </Text>
         </View>
-        <View style={[styles.legendItem, { gap: 6 * k }]}>
+        <View style={[styles.legendItem, { gap: sc(6) }]}>
           <View style={{
-            width: 12 * k,
-            height: 12 * k,
-            borderRadius: 2 * k,
+            width: sc(12),
+            height: sc(12),
+            borderRadius: sc(2),
             backgroundColor: abstractColors.trigram.defaultColor,
             borderWidth: 1,
             borderColor: context.colorScheme === 'dark' ? '#64b5f6' : '#1a73e8',
           }} />
-          <Text style={{ fontSize: 12 * k, color: colors.text }}>
+          <Text style={{ fontSize: sc(12), color: colors.text }}>
             {context.language === 'es' ? 'Soberano' : 'Sovereign'}
           </Text>
         </View>
@@ -161,7 +166,7 @@ export function HexagramMatrixView({ context }: Props) {
 
 // Only what the width does not decide lives here; every size the matrix draws comes from
 // `hexagramMatrixGeometry` (#903).
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   scrollContainer: {
     flexGrow: 1,
     alignItems: 'center',

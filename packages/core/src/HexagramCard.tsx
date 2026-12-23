@@ -2,6 +2,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import type { KnowletContext } from './types';
 import { ActionableElement } from './ActionableElement';
 import { getThemeColors } from './theme';
+import { useScaledStyles } from './scale';
 import { isOriginLanguage, getTranslationSourceForLanguage } from './translations';
 import { getHexagram, getHexagramTranslationBySource } from '@iching-kt/data-hexagrams';
 
@@ -29,6 +30,7 @@ export function HexagramCard({
   onLongPress,
   style,
 }: Props) {
+  const s = useScaledStyles(styles, context.scale ?? 1);
   const colors = getThemeColors(context.colorScheme);
   const hexagram = getHexagram(hexagramNumber);
 
@@ -45,14 +47,15 @@ export function HexagramCard({
 
   if (!hexagram || !translation) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.surfaceSecondary }]}>
-        <Text style={[styles.error, { color: colors.textSecondary }]}>Hexagram not found</Text>
+      <View style={[s.container, { backgroundColor: colors.surfaceSecondary }]}>
+        <Text style={[s.error, { color: colors.textSecondary }]}>Hexagram not found</Text>
       </View>
     );
   }
 
   return (
     <ActionableElement
+      scale={context.scale ?? 1}
       outputType="hexagram"
       value={hexagramNumber}
       label={`Hexagram ${hexagram.number}: ${translation.name}`}
@@ -60,20 +63,20 @@ export function HexagramCard({
       onLongPress={onLongPress}
       isActive={false}
       defaultColor={colors.surfaceSecondary}
-      style={[styles.card, style]}
+      style={[s.card, style]}
     >
       {label && (
-        <View style={styles.header}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
+        <View style={s.header}>
+          <Text style={[s.label, { color: colors.textSecondary }]}>{label}</Text>
         </View>
       )}
-      <View style={styles.content}>
-        <Text style={[styles.unicode, { color: colors.text }]}>{hexagram.unicode}</Text>
-        <View style={styles.info}>
-          <Text style={[styles.number, { color: colors.textTertiary }]}>#{hexagram.number}</Text>
-          <Text style={[styles.name, { color: colors.text }]}>{translation.name}</Text>
+      <View style={s.content}>
+        <Text style={[s.unicode, { color: colors.text }]}>{hexagram.unicode}</Text>
+        <View style={s.info}>
+          <Text style={[s.number, { color: colors.textTertiary }]}>#{hexagram.number}</Text>
+          <Text style={[s.name, { color: colors.text }]}>{translation.name}</Text>
           {!isOriginLanguage(context.language) && (
-            <Text style={[styles.chinese, { color: colors.textSecondary }]}>
+            <Text style={[s.chinese, { color: colors.textSecondary }]}>
               {hexagram.chinese} ({hexagram.pinyin})
             </Text>
           )}

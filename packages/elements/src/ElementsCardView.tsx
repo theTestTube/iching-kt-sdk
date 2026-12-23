@@ -1,9 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { KnowletCardViewProps, getThemeColors, getAbstractColors, CARD_TYPOGRAPHY, CARD_SPACING } from '@iching-kt/core';
+import { KnowletCardViewProps, getThemeColors, getAbstractColors, CARD_TYPOGRAPHY, CARD_SPACING, useScaledStyles } from '@iching-kt/core';
 import { getEmptyElementLabel, getTranslation, parseElementInput } from './data';
 
 export function ElementsCardView({ context, compact }: KnowletCardViewProps) {
+  const s = useScaledStyles(styles, context.scale ?? 1);
   const colors = getThemeColors(context.colorScheme);
   const abstractColors = getAbstractColors(context.colorScheme);
 
@@ -12,9 +13,9 @@ export function ElementsCardView({ context, compact }: KnowletCardViewProps) {
 
   if (!element || !t.elements[element]) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.surface }]}>
-        <Text style={[styles.icon]}>☯</Text>
-        <Text style={[styles.label, { color: colors.textSecondary }]}>
+      <View style={[s.container, { backgroundColor: colors.surface }]}>
+        <Text style={[s.icon]}>☯</Text>
+        <Text style={[s.label, { color: colors.textSecondary }]}>
           {getEmptyElementLabel(context.language)}
         </Text>
       </View>
@@ -27,11 +28,11 @@ export function ElementsCardView({ context, compact }: KnowletCardViewProps) {
   const dColor = abstractColors.elements[element].defaultColor;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface }]}>
+    <View style={[s.container, { backgroundColor: colors.surface }]}>
       <View style={[styles.badge, { backgroundColor: aColor }]}>
         <Text style={[styles.chinese, { fontSize: compact ? 22 : 28, color: aInk }]}>{info.chinese}</Text>
       </View>
-      <Text style={[styles.name, { color: colors.text }]}>
+      <Text style={[s.name, { color: colors.text }]}>
         {element.charAt(0).toUpperCase() + element.slice(1)}
       </Text>
     </View>
@@ -56,7 +57,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Badge glyph sized to the 52px badge, not the content-text scale.
+  // scale-exempt: badge — the 52px badge and its glyph keep one fixed size together; both are read
+  // as `styles.badge` and `styles.chinese`, never through the scaled map.
   chinese: {
     fontWeight: 'bold',
   },

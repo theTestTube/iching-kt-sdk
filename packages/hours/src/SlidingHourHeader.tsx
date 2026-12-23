@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
 import { View, Text, Animated, StyleSheet, Easing } from 'react-native';
-import { fitToWidth, SLIDING_HEADER_FIT } from '@iching-kt/core';
+import { fitToWidth, scaleValue, SLIDING_HEADER_FIT } from '@iching-kt/core';
 import type { EarthlyBranch } from '@iching-kt/provider-time';
 
 interface BranchDisplayInfo {
@@ -15,6 +15,8 @@ interface Props {
   hideOriginRef: boolean;
   textColor: string;
   textSecondaryColor: string;
+  /** The screen scale (#951), on top of the width fit. */
+  scale?: number;
 }
 
 const BRANCH_ORDER: EarthlyBranch[] = [
@@ -42,7 +44,7 @@ function pinyinOpacityForPosition(pos: number): number {
   return pos === 0 ? 1 : 0;
 }
 
-export function SlidingHourHeader({ branch, getBranchInfo, hideOriginRef, textColor, textSecondaryColor }: Props) {
+export function SlidingHourHeader({ branch, getBranchInfo, hideOriginRef, textColor, textSecondaryColor, scale: screenScale = 1 }: Props) {
   const slideAnim = useRef(new Animated.Value(0)).current;
   const prevBranchRef = useRef<EarthlyBranch | null>(null);
   const [containerWidth, setContainerWidth] = useState(0);
@@ -73,7 +75,11 @@ export function SlidingHourHeader({ branch, getBranchInfo, hideOriginRef, textCo
 
   // The header's height and its hero glyph come from the width it is given (#903): 200 dp
   // and a 96 dp shichen on the 350 dp a 390 dp phone leaves it, and proportional either side.
-  const { size: height, scale: k } = fitToWidth(containerWidth, SLIDING_HEADER_FIT);
+  const { size: fitHeight, scale: fit } = fitToWidth(containerWidth, SLIDING_HEADER_FIT);
+  // The header and its hero are board geometry: the width fit alone, never the screen scale.
+  // The secondary labels take the screen scale on top.
+  const height = fitHeight;
+  const k = (value: number) => scaleValue(value * fit, screenScale);
   const slotWidth = containerWidth / 3;
 
   const renderSlot = (slot: number) => {
@@ -132,13 +138,13 @@ export function SlidingHourHeader({ branch, getBranchInfo, hideOriginRef, textCo
           },
         ]}
       >
-        <Text style={{ fontSize: 96 * k, fontWeight: '200', color: textColor }}>{info.chinese}</Text>
+        <Text style={{ fontSize: 96 * fit, fontWeight: '200', color: textColor }}>{info.chinese}</Text>
         {!hideOriginRef && (
           <Animated.View style={{ opacity: pinyinOp }}>
-            <Text style={{ fontSize: 18 * k, fontStyle: 'italic', color: textSecondaryColor }}>{info.pinyin} shí</Text>
+            <Text style={{ fontSize: k(18), fontStyle: 'italic', color: textSecondaryColor }}>{info.pinyin} shí</Text>
           </Animated.View>
         )}
-        <Text style={{ fontSize: 28 * k, fontWeight: '600', marginBottom: 8 * k, color: textColor }}>{info.animal}</Text>
+        <Text style={{ fontSize: k(28), fontWeight: '600', marginBottom: k(8), color: textColor }}>{info.animal}</Text>
       </Animated.View>
     );
   };

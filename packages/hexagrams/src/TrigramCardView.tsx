@@ -1,11 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { getThemeColors, CARD_TYPOGRAPHY, CARD_SPACING } from '@iching-kt/core';
+import { getThemeColors, CARD_TYPOGRAPHY, CARD_SPACING, useScaledStyles } from '@iching-kt/core';
 import type { KnowletCardViewProps } from '@iching-kt/core';
 import { getTrigram, getTrigramTranslation } from '@iching-kt/data-hexagrams';
 import type { TrigramId } from '@iching-kt/data-hexagrams';
 
 export function TrigramCardView({ context, compact }: KnowletCardViewProps) {
+  const s = useScaledStyles(styles, context.scale ?? 1);
   const colors = getThemeColors(context.colorScheme);
 
   const trigramId = context.inputData?.type === 'trigram'
@@ -14,9 +15,9 @@ export function TrigramCardView({ context, compact }: KnowletCardViewProps) {
 
   if (!trigramId) {
     return (
-      <View style={styles.content}>
-        <Text style={[styles.icon, compact && styles.iconCompact]}>☰</Text>
-        <Text style={[styles.label, { color: colors.textSecondary }]}>
+      <View style={s.content}>
+        <Text style={[s.icon, compact && s.iconCompact]}>☰</Text>
+        <Text style={[s.label, { color: colors.textSecondary }]}>
           {context.language === 'zh' ? '三畫卦' : context.language === 'es' ? 'Trigramas' : 'Trigrams'}
         </Text>
       </View>
@@ -28,14 +29,14 @@ export function TrigramCardView({ context, compact }: KnowletCardViewProps) {
   if (!trigram) return null;
 
   return (
-    <View style={styles.content}>
-      <Text style={[styles.unicode, compact && styles.unicodeCompact, { color: colors.text }]}>
+    <View style={s.content}>
+      <Text style={[s.unicode, compact && s.unicodeCompact, { color: colors.text }]}>
         {trigram.unicode}
       </Text>
-      <Text style={[styles.name, { color: colors.text }, compact && styles.nameCompact]} numberOfLines={1}>
+      <Text style={[s.name, { color: colors.text }, compact && s.nameCompact]} numberOfLines={1}>
         {translation?.name ?? trigram.chinese}
       </Text>
-      <Text style={[styles.chinese, { color: colors.textSecondary }]}>
+      <Text style={[s.chinese, { color: colors.textSecondary }]}>
         {trigram.chinese}
       </Text>
     </View>

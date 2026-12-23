@@ -31,6 +31,19 @@ export const BRANCHES_CIRCLE_FIT: FitOptions = { padding: 20, reference: 340, mi
 /** A 32 dp header column and 8 × 40 dp cells, inside the 8 dp padding: a 368 dp container. */
 export const HEXAGRAM_MATRIX_FIT: FitOptions = { padding: 8, reference: 352, min: BOARD_MIN, max: BOARD_MAX };
 
+/**
+ * The fit with the view's padding grown by the screen scale (#951). The reference width stays
+ * the one the board was designed at, so a scale of 1 fits exactly as before.
+ */
+function fitScaled(containerWidth: number, options: FitOptions, screenScale: number) {
+  const padding = options.padding ?? 0;
+  return fitToWidth(containerWidth, {
+    ...options,
+    padding: padding * screenScale,
+    referenceWidth: options.reference + 2 * padding * screenScale,
+  });
+}
+
 export interface LoShuGeometry {
   scale: number;
   cell: number;
@@ -40,8 +53,8 @@ export interface LoShuGeometry {
   direction: number;
 }
 
-export function loShuGeometry(containerWidth: number): LoShuGeometry {
-  const { scale } = fitToWidth(containerWidth, LO_SHU_FIT);
+export function loShuGeometry(containerWidth: number, screenScale = 1): LoShuGeometry {
+  const { scale } = fitScaled(containerWidth, LO_SHU_FIT, screenScale);
   return {
     scale,
     cell: 90 * scale,
@@ -63,8 +76,8 @@ export interface HeTuGeometry {
   dotGap: number;
 }
 
-export function heTuGeometry(containerWidth: number): HeTuGeometry {
-  const { scale } = fitToWidth(containerWidth, HE_TU_FIT);
+export function heTuGeometry(containerWidth: number, screenScale = 1): HeTuGeometry {
+  const { scale } = fitScaled(containerWidth, HE_TU_FIT, screenScale);
   return {
     scale,
     element: 84 * scale,
@@ -87,8 +100,8 @@ export interface BranchesCircleGeometry {
   animal: number;
 }
 
-export function branchesCircleGeometry(containerWidth: number): BranchesCircleGeometry {
-  const { scale } = fitToWidth(containerWidth, BRANCHES_CIRCLE_FIT);
+export function branchesCircleGeometry(containerWidth: number, screenScale = 1): BranchesCircleGeometry {
+  const { scale } = fitScaled(containerWidth, BRANCHES_CIRCLE_FIT, screenScale);
   return {
     scale,
     ring: 340 * scale,
@@ -112,8 +125,8 @@ export interface HexagramMatrixGeometry {
   trigramSymbol: number;
 }
 
-export function hexagramMatrixGeometry(containerWidth: number): HexagramMatrixGeometry {
-  const { scale } = fitToWidth(containerWidth, HEXAGRAM_MATRIX_FIT);
+export function hexagramMatrixGeometry(containerWidth: number, screenScale = 1): HexagramMatrixGeometry {
+  const { scale } = fitScaled(containerWidth, HEXAGRAM_MATRIX_FIT, screenScale);
   return {
     scale,
     cell: 38 * scale,

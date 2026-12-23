@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { getThemeColors, CARD_TYPOGRAPHY, CARD_SPACING } from '@iching-kt/core';
+import { getThemeColors, CARD_TYPOGRAPHY, CARD_SPACING, useScaledStyles } from '@iching-kt/core';
 import type { KnowletCardViewProps } from '@iching-kt/core';
 import type { MoonPhaseData } from '@iching-kt/provider-moon-phase';
 import { getTranslation } from './data';
@@ -17,14 +17,15 @@ const PHASE_EMOJIS: Record<string, string> = {
 };
 
 export function MoonCardView({ context, compact }: KnowletCardViewProps) {
+  const s = useScaledStyles(styles, context.scale ?? 1);
   const colors = getThemeColors(context.colorScheme);
   const moonData = context.situations['moon-phase'] as MoonPhaseData | undefined;
 
   if (!moonData?.phaseName) {
     return (
-      <View style={styles.content}>
-        <Text style={[styles.icon, compact && styles.iconCompact]}>🌙</Text>
-        <Text style={[styles.label, { color: colors.textSecondary }]}>
+      <View style={s.content}>
+        <Text style={[s.icon, compact && s.iconCompact]}>🌙</Text>
+        <Text style={[s.label, { color: colors.textSecondary }]}>
           {context.language === 'zh' ? '月相' : context.language === 'es' ? 'Luna' : 'Moon'}
         </Text>
       </View>
@@ -36,15 +37,15 @@ export function MoonCardView({ context, compact }: KnowletCardViewProps) {
   const emoji = PHASE_EMOJIS[moonData.phaseName] ?? '🌙';
 
   return (
-    <View style={styles.content}>
-      <View style={styles.row}>
+    <View style={s.content}>
+      <View style={s.row}>
         <Text style={[styles.emoji, compact && styles.emojiCompact]}>{emoji}</Text>
-        <View style={styles.info}>
-          <Text style={[styles.phaseName, { color: colors.text }, compact && styles.phaseNameCompact]} numberOfLines={1}>
+        <View style={s.info}>
+          <Text style={[s.phaseName, { color: colors.text }, compact && s.phaseNameCompact]} numberOfLines={1}>
             {phaseInfo.phaseName}
           </Text>
           {phaseInfo.trigramSymbol && (
-            <Text style={[styles.trigram, { color: colors.textSecondary }]}>
+            <Text style={[s.trigram, { color: colors.textSecondary }]}>
               {phaseInfo.trigramSymbol} {phaseInfo.chinese}
             </Text>
           )}
@@ -75,7 +76,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: CARD_SPACING.gap,
   },
-  // In-row phase emoji sized to the info row, not the display-icon role.
+  // scale-exempt: moon-row-glyph — in-row phase emoji sized to the info row, not the display-icon role.
+  // Read as `styles.emoji`, never through the scaled map.
   emoji: {
     fontSize: 24,
   },

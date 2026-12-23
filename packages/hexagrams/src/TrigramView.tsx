@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { KnowletContext, getThemeColors, isOriginLanguage } from '@iching-kt/core';
+import { KnowletContext, getThemeColors, isOriginLanguage, useScaledStyles } from '@iching-kt/core';
 import { getTrigram, getTrigramTranslation } from '@iching-kt/data-hexagrams';
 import type { TrigramId } from '@iching-kt/data-hexagrams';
 
@@ -8,6 +8,7 @@ interface Props {
 }
 
 export function TrigramView({ context }: Props) {
+  const s = useScaledStyles(styles, context.scale ?? 1);
   const trigramId = context.inputData?.type === 'trigram'
     ? (context.inputData.value as TrigramId)
     : 'heaven';
@@ -19,8 +20,8 @@ export function TrigramView({ context }: Props) {
 
   if (!trigram || !translation) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[styles.error, { color: colors.textSecondary }]}>
+      <View style={[s.container, { backgroundColor: colors.background }]}>
+        <Text style={[s.error, { color: colors.textSecondary }]}>
           {context.language === 'es' ? 'Trigrama no encontrado' :
            context.language === 'zh' ? '未找到三畫卦' :
            'Trigram not found'}
@@ -30,22 +31,22 @@ export function TrigramView({ context }: Props) {
   }
 
   return (
-    <ScrollView contentContainerStyle={[styles.scrollContent, { backgroundColor: colors.background }]}>
-      <View style={styles.heroSection}>
-        <Text style={[styles.unicode, { color: colors.text }]}>{trigram.unicode}</Text>
+    <ScrollView contentContainerStyle={[s.scrollContent, { backgroundColor: colors.background }]}>
+      <View style={s.heroSection}>
+        <Text style={[s.unicode, { color: colors.text }]}>{trigram.unicode}</Text>
       </View>
       {!hideOriginRef && (
-        <Text style={[styles.chinese, { color: colors.text }]}>{trigram.chinese}</Text>
+        <Text style={[s.chinese, { color: colors.text }]}>{trigram.chinese}</Text>
       )}
       {!hideOriginRef && (
-        <Text style={[styles.pinyin, { color: colors.textSecondary }]}>{trigram.pinyin}</Text>
+        <Text style={[s.pinyin, { color: colors.textSecondary }]}>{trigram.pinyin}</Text>
       )}
-      <Text style={[styles.name, { color: colors.text }]}>{translation.name}</Text>
-      <Text style={[styles.description, { color: colors.textSecondary }]}>{translation.description}</Text>
+      <Text style={[s.name, { color: colors.text }]}>{translation.name}</Text>
+      <Text style={[s.description, { color: colors.textSecondary }]}>{translation.description}</Text>
 
-      <View style={[styles.binarySection, { borderTopColor: colors.border }]}>
-        <Text style={[styles.binaryLabel, { color: colors.textTertiary }]}>Binary</Text>
-        <Text style={[styles.binaryValue, { color: colors.text }]}>{trigram.binary}</Text>
+      <View style={[s.binarySection, { borderTopColor: colors.border }]}>
+        <Text style={[s.binaryLabel, { color: colors.textTertiary }]}>Binary</Text>
+        <Text style={[s.binaryValue, { color: colors.text }]}>{trigram.binary}</Text>
       </View>
     </ScrollView>
   );

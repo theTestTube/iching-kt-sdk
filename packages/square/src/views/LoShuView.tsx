@@ -1,9 +1,9 @@
-import { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { KnowletContext, ActionableElement, scaleValue, useScaledStyles, getThemeColors, getAbstractColors, inkOn } from '@iching-kt/core';
+import { KnowletContext, ActionableElement, scaleValue, useContainerSize, useScaledStyles, getThemeColors, getAbstractColors, inkOn } from '@iching-kt/core';
 import type { EarthlyBranch } from '@iching-kt/provider-solar-time';
 import { resolveActiveBranch } from '../cards/situationInputs';
 import { loShuGeometry } from '../layout';
+import { SquareBoard } from './SquareBoard';
 
 interface Props {
   context: KnowletContext;
@@ -52,16 +52,16 @@ const ELEMENT_TO_KEY: Record<string, 'water' | 'wood' | 'fire' | 'earth' | 'meta
 };
 
 export function LoShuView({ context }: Props) {
-  const [containerWidth, setContainerWidth] = useState(0);
+  const box = useContainerSize();
   const s = context.scale ?? 1;
-  const g = loShuGeometry(containerWidth, s);
-  const k = g.scale;
-  // The board's cells and glyphs come from the width-fit geometry (scale-exempt: square-cell-glyph);
-  // the title, subtitle, legend and container padding take the screen scale on top.
-  const sc = (value: number) => scaleValue(value * k, s);
+  // The board's cells and glyphs come from the box-fit geometry (scale-exempt: square-cell-glyph);
+  // the title, subtitle and legend take the screen scale on top, as does the frame's padding.
   const styles = useScaledStyles(baseStyles, s);
   const currentBranch = resolveActiveBranch(context);
   const activeLoshu = currentBranch ? BRANCH_TO_LOSHU[currentBranch] : undefined;
+  const g = loShuGeometry(box.width, s, box.height, !!currentBranch);
+  const k = g.scale;
+  const sc = (value: number) => scaleValue(value * k, s);
   const colors = getThemeColors(context.colorScheme);
   const abstractColors = getAbstractColors(context.colorScheme);
 
@@ -80,83 +80,86 @@ export function LoShuView({ context }: Props) {
     }
   };
 
-  return (
-    <View
-      style={[styles.container, { backgroundColor: colors.background }]}
-      onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
-    >
+  const title = (
+    <>
       <Text style={[styles.title, { fontSize: sc(24), marginBottom: sc(4), color: colors.text }]}>
         {context.language === 'es' ? 'Cuadrado Lo Shu' : 'Lo Shu Square'}
       </Text>
       <Text style={{ fontSize: sc(14), marginBottom: sc(24), color: colors.textSecondary }}>洛書</Text>
+    </>
+  );
+  const grid = (
+    <View style={{ gap: g.gap }}>
+      {LO_SHU_GRID.map((row, rowIdx) => (
+        <View key={rowIdx} style={[styles.row, { gap: g.gap }]}>
+          {row.map((num) => {
+            const info = LO_SHU_TRIGRAMS[num];
+            const isActive = num === activeLoshu;
+            const elementKey = ELEMENT_TO_KEY[info.element];
+            const pair = elementKey ? abstractColors.elements[elementKey] : undefined;
+            const bgColor = pair?.activeColor ?? colors.surfaceSecondary;
+            const activeInk = pair?.activeInk ?? inkOn(bgColor);
 
-      <View style={{ gap: g.gap }}>
-        {LO_SHU_GRID.map((row, rowIdx) => (
-          <View key={rowIdx} style={[styles.row, { gap: g.gap }]}>
-            {row.map((num) => {
-              const info = LO_SHU_TRIGRAMS[num];
-              const isActive = num === activeLoshu;
-              const elementKey = ELEMENT_TO_KEY[info.element];
-              const pair = elementKey ? abstractColors.elements[elementKey] : undefined;
-              const bgColor = pair?.activeColor ?? colors.surfaceSecondary;
-              const activeInk = pair?.activeInk ?? inkOn(bgColor);
-
-              return (
-                <ActionableElement
-                  key={num}
-                  outputType="trigram"
-                  value={info.trigramId}
-                  label={`${info.trigram} ${info.direction}`}
-                  onPress={() => handlePress(num)}
-                  onLongPress={() => handleLongPress(num)}
-                  isActive={isActive}
-                  activeColor={bgColor}
-                  colorScheme={context.colorScheme}
-                  disabled={num === 5}
-                  style={[styles.cell, { width: g.cell, height: g.cell }]}
-                >
-                  <Text style={{ fontSize: g.trigram, marginBottom: 4 * k, color: isActive ? activeInk : colors.text }}>
-                    {info.trigram}
-                  </Text>
-                  <Text style={{ fontSize: g.number, fontWeight: '600', color: isActive ? activeInk : colors.text }}>
-                    {num}
-                  </Text>
-                  <Text style={{ fontSize: g.direction, marginTop: 2 * k, color: isActive ? activeInk : colors.textSecondary }}>
-                    {info.direction}
-                  </Text>
-                </ActionableElement>
-              );
-            })}
-          </View>
-        ))}
-      </View>
-
-      {currentBranch && (
-        <View style={{
-          marginTop: sc(24),
-          padding: sc(12),
-          borderRadius: sc(8),
-          backgroundColor: colors.surfaceSecondary,
-        }}>
-          <Text style={{ fontSize: sc(14), color: colors.text }}>
-            {context.language === 'es' ? 'Hora actual: ' : 'Current hour: '}
-            {currentBranch} ({activeLoshu})
-          </Text>
+            return (
+              <ActionableElement
+                key={num}
+                outputType="trigram"
+                value={info.trigramId}
+                label={`${info.trigram} ${info.direction}`}
+                onPress={() => handlePress(num)}
+                onLongPress={() => handleLongPress(num)}
+                isActive={isActive}
+                activeColor={bgColor}
+                colorScheme={context.colorScheme}
+                disabled={num === 5}
+                style={[styles.cell, { width: g.cell, height: g.cell }]}
+              >
+                <Text style={{ fontSize: g.trigram, marginBottom: 4 * k, color: isActive ? activeInk : colors.text }}>
+                  {info.trigram}
+                </Text>
+                <Text style={{ fontSize: g.number, fontWeight: '600', color: isActive ? activeInk : colors.text }}>
+                  {num}
+                </Text>
+                <Text style={{ fontSize: g.direction, marginTop: 2 * k, color: isActive ? activeInk : colors.textSecondary }}>
+                  {info.direction}
+                </Text>
+              </ActionableElement>
+            );
+          })}
         </View>
-      )}
+      ))}
     </View>
+  );
+  const legend = currentBranch && (
+    <View style={{
+      marginTop: sc(24),
+      padding: sc(12),
+      borderRadius: sc(8),
+      backgroundColor: colors.surfaceSecondary,
+    }}>
+      <Text style={{ fontSize: sc(14), color: colors.text }}>
+        {context.language === 'es' ? 'Hora actual: ' : 'Current hour: '}
+        {currentBranch} ({activeLoshu})
+      </Text>
+    </View>
+  );
+
+  return (
+    <SquareBoard
+      onLayout={box.onLayout}
+      beside={g.beside}
+      screenScale={s}
+      backgroundColor={colors.background}
+      title={title}
+      grid={grid}
+      legend={legend}
+    />
   );
 }
 
-// Only what the width does not decide lives here; every size the board draws comes from
+// Only what the box does not decide lives here; every size the board draws comes from
 // `loShuGeometry` (#903).
 const baseStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
   title: {
     fontWeight: '600',
   },

@@ -1,9 +1,9 @@
-import { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { KnowletContext, ActionableElement, scaleValue, useScaledStyles, getThemeColors, getAbstractColors, inkOn } from '@iching-kt/core';
+import { KnowletContext, ActionableElement, scaleValue, useContainerSize, useScaledStyles, getThemeColors, getAbstractColors, inkOn } from '@iching-kt/core';
 import { resolveActiveBranch } from '../cards/situationInputs';
 import type { EarthlyBranch } from '@iching-kt/provider-time';
 import { heTuGeometry } from '../layout';
+import { SquareBoard } from './SquareBoard';
 
 interface Props {
   context: KnowletContext;
@@ -54,16 +54,16 @@ export function getActiveElement(branch?: EarthlyBranch): string | undefined {
 }
 
 export function HeTuView({ context }: Props) {
-  const [containerWidth, setContainerWidth] = useState(0);
+  const box = useContainerSize();
   const s = context.scale ?? 1;
-  const g = heTuGeometry(containerWidth, s);
-  const k = g.scale;
-  // The board's cells and glyphs come from the width-fit geometry (scale-exempt: square-cell-glyph);
-  // the title, subtitle, legend and container padding take the screen scale on top.
-  const sc = (value: number) => scaleValue(value * k, s);
+  // The board's cells and glyphs come from the box-fit geometry (scale-exempt: square-cell-glyph);
+  // the title, subtitle and legend take the screen scale on top, as does the frame's padding.
   const styles = useScaledStyles(baseStyles, s);
   const currentBranch = resolveActiveBranch(context);
   const activeElement = getActiveElement(currentBranch);
+  const g = heTuGeometry(box.width, s, box.height, !!(currentBranch && activeElement));
+  const k = g.scale;
+  const sc = (value: number) => scaleValue(value * k, s);
   const colors = getThemeColors(context.colorScheme);
   const abstractColors = getAbstractColors(context.colorScheme);
 
@@ -119,54 +119,57 @@ export function HeTuView({ context }: Props) {
     );
   };
 
-  return (
-    <View
-      style={[styles.container, { backgroundColor: colors.background }]}
-      onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
-    >
+  const title = (
+    <>
       <Text style={[styles.title, { fontSize: sc(24), marginBottom: sc(4), color: colors.text }]}>
         {context.language === 'es' ? 'Mapa del Río' : 'River Map'}
       </Text>
       <Text style={{ fontSize: sc(14), marginBottom: sc(24), color: colors.textSecondary }}>河圖 He Tu</Text>
-
-      <View style={{ alignItems: 'center', gap: g.gap }}>
-        <View style={styles.centered}>{renderElement('water')}</View>
-        <View style={[styles.middleRow, { gap: g.rowGap }]}>
-          <View style={styles.centered}>{renderElement('metal')}</View>
-          <View>{renderElement('earth')}</View>
-          <View style={styles.centered}>{renderElement('wood')}</View>
-        </View>
-        <View style={styles.centered}>{renderElement('fire')}</View>
+    </>
+  );
+  const grid = (
+    <View style={{ alignItems: 'center', gap: g.gap }}>
+      <View style={styles.centered}>{renderElement('water')}</View>
+      <View style={[styles.middleRow, { gap: g.rowGap }]}>
+        <View style={styles.centered}>{renderElement('metal')}</View>
+        <View>{renderElement('earth')}</View>
+        <View style={styles.centered}>{renderElement('wood')}</View>
       </View>
-
-      {currentBranch && activeElement && (
-        <View style={{
-          marginTop: sc(24),
-          padding: sc(12),
-          borderRadius: sc(8),
-          backgroundColor: colors.surfaceSecondary,
-        }}>
-          <Text style={{ fontSize: sc(14), color: colors.text }}>
-            {context.language === 'es' ? 'Elemento activo: ' : 'Active element: '}
-            {context.language === 'es'
-              ? ELEMENTS[activeElement].nameEs
-              : ELEMENTS[activeElement].name}
-          </Text>
-        </View>
-      )}
+      <View style={styles.centered}>{renderElement('fire')}</View>
     </View>
+  );
+  const legend = currentBranch && activeElement && (
+    <View style={{
+      marginTop: sc(24),
+      padding: sc(12),
+      borderRadius: sc(8),
+      backgroundColor: colors.surfaceSecondary,
+    }}>
+      <Text style={{ fontSize: sc(14), color: colors.text }}>
+        {context.language === 'es' ? 'Elemento activo: ' : 'Active element: '}
+        {context.language === 'es'
+          ? ELEMENTS[activeElement].nameEs
+          : ELEMENTS[activeElement].name}
+      </Text>
+    </View>
+  );
+
+  return (
+    <SquareBoard
+      onLayout={box.onLayout}
+      beside={g.beside}
+      screenScale={s}
+      backgroundColor={colors.background}
+      title={title}
+      grid={grid}
+      legend={legend}
+    />
   );
 }
 
-// Only what the width does not decide lives here; every size the cross draws comes from
+// Only what the box does not decide lives here; every size the cross draws comes from
 // `heTuGeometry` (#903).
 const baseStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
   title: {
     fontWeight: '600',
   },

@@ -21,6 +21,7 @@ describe('board geometry', () => {
     // 286 dp of board (3 × 90 + 2 × 8) and 20 dp of padding a side.
     expect(loShuGeometry(326)).toEqual({
       scale: 1,
+      beside: false,
       cell: 90,
       gap: 8,
       trigram: 28,

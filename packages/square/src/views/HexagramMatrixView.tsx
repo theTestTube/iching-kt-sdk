@@ -1,11 +1,11 @@
-import { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { KnowletContext, ActionableElement, scaleValue, useScaledStyles, getThemeColors, getAbstractColors } from '@iching-kt/core';
+import { View, Text, StyleSheet } from 'react-native';
+import { KnowletContext, ActionableElement, scaleValue, useContainerSize, useScaledStyles, getThemeColors, getAbstractColors } from '@iching-kt/core';
 import { getHexagram } from '@iching-kt/data-hexagrams';
 import { resolveActiveBranch } from '../cards/situationInputs';
 import type { EarthlyBranch } from '@iching-kt/provider-time';
 import { getSovereignHexagram, sovereignSequence } from '@iching-kt/data-hexagrams';
 import { hexagramMatrixGeometry } from '../layout';
+import { SquareBoard } from './SquareBoard';
 
 interface Props {
   context: KnowletContext;
@@ -29,15 +29,15 @@ export const HEXAGRAM_MATRIX: number[][] = [
 ];
 
 export function HexagramMatrixView({ context }: Props) {
-  const [containerWidth, setContainerWidth] = useState(0);
+  const box = useContainerSize();
   const s = context.scale ?? 1;
-  const g = hexagramMatrixGeometry(containerWidth, s);
-  const k = g.scale;
-  // The board's cells and glyphs come from the width-fit geometry (scale-exempt: square-cell-glyph);
-  // the title, subtitle, legend and container padding take the screen scale on top.
-  const sc = (value: number) => scaleValue(value * k, s);
+  // The board's cells and glyphs come from the box-fit geometry (scale-exempt: square-cell-glyph);
+  // the title, subtitle and legend take the screen scale on top, as does the frame's padding.
   const styles = useScaledStyles(baseStyles, s);
   const currentBranch = resolveActiveBranch(context);
+  const g = hexagramMatrixGeometry(box.width, s, box.height, true);
+  const k = g.scale;
+  const sc = (value: number) => scaleValue(value * k, s);
   const currentSovereign = currentBranch ? getSovereignHexagram(currentBranch) : null;
   const activeHexagram = currentSovereign?.hexagramNumber;
   const colors = getThemeColors(context.colorScheme);
@@ -54,16 +54,16 @@ export function HexagramMatrixView({ context }: Props) {
   const isSovereign = (hexNum: number) =>
     sovereignSequence.includes(hexNum as typeof sovereignSequence[number]);
 
-  return (
-    <ScrollView
-      contentContainerStyle={[styles.scrollContainer, { backgroundColor: colors.background }]}
-      onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
-    >
+  const title = (
+    <>
       <Text style={[styles.title, { fontSize: sc(24), marginBottom: sc(4), color: colors.text }]}>
         {context.language === 'es' ? 'Matriz de Hexagramas' : 'Hexagram Matrix'}
       </Text>
       <Text style={{ fontSize: sc(14), marginBottom: sc(16), color: colors.textSecondary }}>六十四卦 (64 Hexagrams)</Text>
-
+    </>
+  );
+  const grid = (
+    <View>
       {/* Column headers */}
       <View style={[styles.headerRow, { marginBottom: g.gap }]}>
         <View style={{ width: g.header, height: g.header }} />
@@ -126,50 +126,66 @@ export function HexagramMatrixView({ context }: Props) {
           })}
         </View>
       ))}
-
-      <View style={{
-        flexDirection: 'row',
-        gap: sc(24),
-        marginTop: sc(16),
-        padding: sc(12),
-        borderRadius: sc(8),
-        backgroundColor: colors.surfaceSecondary,
-      }}>
-        <View style={[styles.legendItem, { gap: sc(6) }]}>
-          <View style={{
-            width: sc(12),
-            height: sc(12),
-            borderRadius: sc(2),
-            backgroundColor: context.colorScheme === 'dark' ? '#5dade2' : '#1a1a2e',
-          }} />
-          <Text style={{ fontSize: sc(12), color: colors.text }}>
-            {context.language === 'es' ? 'Actual' : 'Current'}
-          </Text>
-        </View>
-        <View style={[styles.legendItem, { gap: sc(6) }]}>
-          <View style={{
-            width: sc(12),
-            height: sc(12),
-            borderRadius: sc(2),
-            backgroundColor: abstractColors.trigram.defaultColor,
-            borderWidth: 1,
-            borderColor: context.colorScheme === 'dark' ? '#64b5f6' : '#1a73e8',
-          }} />
-          <Text style={{ fontSize: sc(12), color: colors.text }}>
-            {context.language === 'es' ? 'Soberano' : 'Sovereign'}
-          </Text>
-        </View>
+    </View>
+  );
+  const legend = (
+    <View style={{
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      gap: sc(24),
+      marginTop: sc(16),
+      padding: sc(12),
+      borderRadius: sc(8),
+      backgroundColor: colors.surfaceSecondary,
+    }}>
+      <View style={[styles.legendItem, { gap: sc(6) }]}>
+        <View style={{
+          width: sc(12),
+          height: sc(12),
+          borderRadius: sc(2),
+          backgroundColor: context.colorScheme === 'dark' ? '#5dade2' : '#1a1a2e',
+        }} />
+        <Text style={{ fontSize: sc(12), color: colors.text }}>
+          {context.language === 'es' ? 'Actual' : 'Current'}
+        </Text>
       </View>
-    </ScrollView>
+      <View style={[styles.legendItem, { gap: sc(6) }]}>
+        <View style={{
+          width: sc(12),
+          height: sc(12),
+          borderRadius: sc(2),
+          backgroundColor: abstractColors.trigram.defaultColor,
+          borderWidth: 1,
+          borderColor: context.colorScheme === 'dark' ? '#64b5f6' : '#1a73e8',
+        }} />
+        <Text style={{ fontSize: sc(12), color: colors.text }}>
+          {context.language === 'es' ? 'Soberano' : 'Sovereign'}
+        </Text>
+      </View>
+    </View>
+  );
+
+  return (
+    <SquareBoard
+      onLayout={box.onLayout}
+      beside={g.beside}
+      screenScale={s}
+      backgroundColor={colors.background}
+      contentStyle={styles.content}
+      title={title}
+      grid={grid}
+      legend={legend}
+    />
   );
 }
 
-// Only what the width does not decide lives here; every size the matrix draws comes from
+// Only what the box does not decide lives here; every size the matrix draws comes from
 // `hexagramMatrixGeometry` (#903).
 const baseStyles = StyleSheet.create({
-  scrollContainer: {
-    flexGrow: 1,
-    alignItems: 'center',
+  content: {
+    // The matrix starts at the top, unlike the boards the frame centres.
+    justifyContent: 'flex-start',
     paddingVertical: 20,
     paddingHorizontal: 8,
   },

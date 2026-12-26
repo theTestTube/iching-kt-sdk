@@ -1,7 +1,8 @@
 /**
  * The four square boards fit the box they are given (#952): the grid takes the smaller
  * side, the legend sits beside it in a wide box and below it otherwise, a short box
- * scrolls, and the grid comes before the legend in reading order.
+ * scrolls, and the grid comes before the legend in reading order. A board is not shown
+ * until it has its box, so it never flashes at the reference size.
  */
 
 import React from 'react';
@@ -55,6 +56,16 @@ describe.each(BOARDS)('$name in its box', (board) => {
     const beside = () => !!view.queryByTestId('board-side-panel');
     return { ...view, node, gridFactor, beside };
   };
+
+  it('is not shown until its box is measured', () => {
+    const view = mount();
+    const content = view.container.firstElementChild!.firstElementChild as HTMLElement;
+    expect(getComputedStyle(content).opacity).toBe('0');
+    // mounted all the same, so the layout is the one that will be shown
+    expect(view.node(board.cell)).toBeTruthy();
+    layoutAt(view.container, 390, 700);
+    expect(getComputedStyle(content).opacity).not.toBe('0');
+  });
 
   it.each([1, 1.25])('fits the height of a wide box at screen scale %s', (scale) => {
     const view = mount(scale);

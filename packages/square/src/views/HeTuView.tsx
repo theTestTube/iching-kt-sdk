@@ -156,7 +156,7 @@ export function HeTuView({ context }: Props) {
 
   return (
     <SquareBoard
-      onLayout={box.onLayout}
+      box={box}
       beside={g.beside}
       screenScale={s}
       backgroundColor={colors.background}

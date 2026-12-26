@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
 import { View, Text, Animated, StyleSheet, Easing } from 'react-native';
-import { fitToWidth, scaleValue, SLIDING_HEADER_FIT } from '@iching-kt/core';
+import { fitToBox, scaleValue, SLIDING_HEADER_FIT } from '@iching-kt/core';
 import type { MoonPhaseId } from '@iching-kt/provider-moon-phase';
 import { PHASE_ORDER } from '@iching-kt/provider-moon-phase';
 import type { MoonPhaseInfo } from './data';
@@ -24,6 +24,8 @@ interface Props {
   textSecondaryColor: string;
   /** The screen scale (#951), on top of the width fit. */
   scale?: number;
+  /** The height the header may take, in a wide box (#953); omitted, only the width fits it. */
+  maxHeight?: number;
 }
 
 function getOffsetPhase(currentPhase: MoonPhaseId, offset: number): MoonPhaseId {
@@ -47,7 +49,7 @@ function chineseOpacityForPosition(pos: number): number {
   return pos === 0 ? 1 : 0;
 }
 
-export function SlidingMoonHeader({ phaseId, getPhaseDisplay, hideOriginRef, textColor, textSecondaryColor, scale: screenScale = 1 }: Props) {
+export function SlidingMoonHeader({ phaseId, getPhaseDisplay, hideOriginRef, textColor, textSecondaryColor, scale: screenScale = 1, maxHeight = 0 }: Props) {
   const slideAnim = useRef(new Animated.Value(0)).current;
   const prevPhaseRef = useRef<MoonPhaseId | null>(null);
   const [containerWidth, setContainerWidth] = useState(0);
@@ -78,7 +80,12 @@ export function SlidingMoonHeader({ phaseId, getPhaseDisplay, hideOriginRef, tex
 
   // The header's height and its hero glyph come from the width it is given (#903): 200 dp
   // and a 96 dp hero on the 350 dp a 390 dp phone leaves it, and proportional either side.
-  const { size: fitHeight, scale: fit } = fitToWidth(containerWidth, SLIDING_HEADER_FIT);
+  // Under a height bound it is the smaller of the two: `fitToBox` reads a side as a width.
+  const { size: fitHeight, scale: fit } = fitToBox(
+    containerWidth,
+    (maxHeight * SLIDING_HEADER_FIT.referenceWidth!) / SLIDING_HEADER_FIT.reference,
+    SLIDING_HEADER_FIT,
+  );
   // The header and its hero are board geometry: the width fit alone, never the screen scale.
   // The secondary labels take the screen scale on top.
   const height = fitHeight;

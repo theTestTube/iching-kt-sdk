@@ -2,11 +2,10 @@ import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
-  ScrollView,
   Pressable,
   StyleSheet,
 } from 'react-native';
-import { KnowletContext, getThemeColors, getAbstractColors, scaleValue, useScaledStyles } from '@iching-kt/core';
+import { KnowletContext, getThemeColors, getAbstractColors, fitToBox, HeroList, scaleValue, useScaledStyles, type FitOptions, type HeroBox } from '@iching-kt/core';
 import { WuXingId, WU_XING_ORDER, getEmptyElementLabel, getTranslation, parseElementInput } from './data';
 
 // Pentagram node positions (percent of 300x300 canvas, centered at 150,150, r=110)
@@ -31,6 +30,12 @@ const OVERCOMING_PAIRS: [WuXingId, WuXingId][] = [
   ['metal', 'wood' ],
 ];
 
+/** The pentagram as a wide box's hero (#953): the canvas, fitted to the pane. */
+const HERO_FIT: FitOptions = { reference: 300, min: 200, max: 420 };
+
+/** What surrounds the canvas in its pane at screen scale 1: the card's margins and padding. */
+const HERO_CHROME = { width: 56, height: 40 };
+
 interface Props {
   context: KnowletContext;
 }
@@ -54,26 +59,54 @@ export function ElementsView({ context }: Props) {
     context.emitOutput('element', id);
   };
 
+  const screenScale = context.scale ?? 1;
+
+  // The pentagram's card. `factor` sizes the canvas: the screen scale when stacked, the fit
+  // to the pane in a wide box, where the canvas is board geometry.
+  const pentagram = (factor: number) => (
+    <View style={[s.section, { backgroundColor: colors.surface }]}>
+      <PentagramDiagram
+        selected={selected}
+        abstractColors={abstractColors}
+        onNodePress={handleNodePress}
+        screenScale={screenScale}
+        factor={factor}
+      />
+    </View>
+  );
+
+  const fitHero = ({ width, height }: HeroBox) =>
+    pentagram(
+      fitToBox(
+        Math.max(width - HERO_CHROME.width * screenScale, 1),
+        Math.max(height - HERO_CHROME.height * screenScale, 1),
+        HERO_FIT,
+      ).scale,
+    );
+
   // No element anywhere: the same empty state as the card, with the pentagram
   // unselected so any element can be picked.
   if (!selected) {
+    const empty = (
+      <View style={[s.section, s.empty, { backgroundColor: colors.surface }]}>
+        <Text style={s.emptyIcon}>☯</Text>
+        <Text style={[s.emptyLabel, { color: colors.textSecondary }]}>
+          {getEmptyElementLabel(context.language)}
+        </Text>
+      </View>
+    );
     return (
-      <ScrollView style={[s.container, { backgroundColor: colors.background }]}>
-        <View style={[s.section, s.empty, { backgroundColor: colors.surface }]}>
-          <Text style={s.emptyIcon}>☯</Text>
-          <Text style={[s.emptyLabel, { color: colors.textSecondary }]}>
-            {getEmptyElementLabel(context.language)}
-          </Text>
-        </View>
-        <View style={[s.section, { backgroundColor: colors.surface }]}>
-          <PentagramDiagram
-            selected={undefined}
-            abstractColors={abstractColors}
-            onNodePress={handleNodePress}
-            scale={context.scale ?? 1}
-          />
-        </View>
-      </ScrollView>
+      <HeroList
+        backgroundColor={colors.background}
+        stacked={
+          <>
+            {empty}
+            {pentagram(screenScale)}
+          </>
+        }
+        hero={fitHero}
+        list={empty}
+      />
     );
   }
 
@@ -92,8 +125,8 @@ export function ElementsView({ context }: Props) {
     context.emitOutput('yinyang', yinyang);
   };
 
-  return (
-    <ScrollView style={[s.container, { backgroundColor: colors.background }]}>
+  const details = (
+    <>
       {/* Header */}
       <View style={[s.header, { backgroundColor: elementColor }]}>
         <Text style={[s.headerChinese, { color: elementInk }]}>{elementData.chinese}</Text>
@@ -178,17 +211,11 @@ export function ElementsView({ context }: Props) {
           </Text>
         </View>
       </View>
+    </>
+  );
 
-      {/* Pentagram diagram */}
-      <View style={[s.section, { backgroundColor: colors.surface }]}>
-        <PentagramDiagram
-          selected={selected}
-          abstractColors={abstractColors}
-          onNodePress={handleNodePress}
-          scale={context.scale ?? 1}
-        />
-      </View>
-
+  const emitButtons = (
+    <>
       {/* Emit buttons */}
       <View style={[s.section, s.emitRow, { backgroundColor: colors.surface }]}>
         <Pressable
@@ -222,7 +249,27 @@ export function ElementsView({ context }: Props) {
           </Text>
         </Pressable>
       </View>
-    </ScrollView>
+    </>
+  );
+
+  return (
+    <HeroList
+      backgroundColor={colors.background}
+      stacked={
+        <>
+          {details}
+          {pentagram(screenScale)}
+          {emitButtons}
+        </>
+      }
+      hero={fitHero}
+      list={
+        <>
+          {details}
+          {emitButtons}
+        </>
+      }
+    />
   );
 }
 
@@ -233,14 +280,16 @@ interface PentagramProps {
   selected: WuXingId | undefined;
   abstractColors: ReturnType<typeof getAbstractColors>;
   onNodePress: (id: WuXingId) => void;
-  scale: number;
+  screenScale: number;
+  /** What the 300 dp canvas, its nodes and their glyphs multiply by. */
+  factor: number;
 }
 
 /** Pure React Native pentagram — uses absolute-positioned Views, no SVG dep required */
-function PentagramDiagram({ selected, abstractColors, onNodePress, scale }: PentagramProps) {
-  const s = useScaledStyles(styles, scale);
+function PentagramDiagram({ selected, abstractColors, onNodePress, screenScale, factor }: PentagramProps) {
+  const s = useScaledStyles(styles, screenScale);
   return (
-    <View style={[s.pentagram, { width: scaleValue(CANVAS, scale), height: scaleValue(CANVAS, scale) }]}>
+    <View style={[s.pentagram, { width: scaleValue(CANVAS, factor), height: scaleValue(CANVAS, factor) }]}>
       {/* We render nodes as colored circles; lines are omitted (no SVG) */}
       {/* Generate cycle: faint connecting dots rendered as thin bridges */}
       {WU_XING_ORDER.map((id) => {
@@ -261,18 +310,18 @@ function PentagramDiagram({ selected, abstractColors, onNodePress, scale }: Pent
             style={[
               s.node,
               {
-                left: scaleValue(pos.x - NODE_R, scale),
-                top: scaleValue(pos.y - NODE_R, scale),
-                width: scaleValue(NODE_R * 2, scale),
-                height: scaleValue(NODE_R * 2, scale),
-                borderRadius: scaleValue(NODE_R, scale),
+                left: scaleValue(pos.x - NODE_R, factor),
+                top: scaleValue(pos.y - NODE_R, factor),
+                width: scaleValue(NODE_R * 2, factor),
+                height: scaleValue(NODE_R * 2, factor),
+                borderRadius: scaleValue(NODE_R, factor),
                 backgroundColor: isSelected ? aColor : dColor,
                 borderColor: aColor,
                 borderWidth: isSelected ? 3 : 1.5,
               },
             ]}
           >
-            <Text style={[s.nodeChar, { color: isSelected ? abstractColors.elements[id].activeInk : aColor }]}>
+            <Text style={[s.nodeChar, { fontSize: scaleValue(18, factor) }, { color: isSelected ? abstractColors.elements[id].activeInk : aColor }]}>
               {chinese}
             </Text>
           </Pressable>
@@ -283,7 +332,6 @@ function PentagramDiagram({ selected, abstractColors, onNodePress, scale }: Pent
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
   header: {
     alignItems: 'center',
     paddingVertical: 24,
@@ -341,5 +389,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  nodeChar: { fontSize: 18, fontWeight: 'bold' },
+  nodeChar: { fontWeight: 'bold' },
 });

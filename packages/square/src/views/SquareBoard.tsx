@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { ScrollView, View, StyleSheet, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { useScaledStyles } from '@iching-kt/core';
+import { ScrollView, View, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { useScaledStyles, type ContainerSize } from '@iching-kt/core';
 import { SIDE_PANEL_GAP } from '../layout';
 
 interface Props {
-  onLayout: (event: LayoutChangeEvent) => void;
+  /** The measured box the grid is fitted to. */
+  box: ContainerSize;
   /** Whether the legend sits beside the grid. */
   beside: boolean;
   screenScale: number;
@@ -20,9 +21,12 @@ interface Props {
  * and it scrolls when the content is taller. In a column the title is above the grid and the
  * legend below it; beside, both move to a side column and the grid takes the full height.
  * The grid always comes before the legend in the tree, which is the order TalkBack reads.
+ * Until the box is measured the content is laid out but not shown: it would be drawn at the
+ * reference footprint and jump to its size a frame later.
  */
-export function SquareBoard({ onLayout, beside, screenScale, backgroundColor, contentStyle, title, grid, legend }: Props) {
+export function SquareBoard({ box, beside, screenScale, backgroundColor, contentStyle, title, grid, legend }: Props) {
   const styles = useScaledStyles(baseStyles, screenScale);
+  const measured = box.width > 0 && box.height > 0;
   // Keyed, so the grid is not remounted when the box turns. The wrappers are kept out of
   // Android's view flattening: flattened, the cells would be siblings of the legend and
   // TalkBack, which orders siblings by position, could read the legend between two rows.
@@ -31,8 +35,8 @@ export function SquareBoard({ onLayout, beside, screenScale, backgroundColor, co
   return (
     <ScrollView
       style={{ backgroundColor }}
-      contentContainerStyle={[styles.content, contentStyle, beside && styles.beside]}
-      onLayout={onLayout}
+      contentContainerStyle={[styles.content, contentStyle, beside && styles.beside, !measured && styles.unmeasured]}
+      onLayout={box.onLayout}
     >
       {beside ? (
         <>
@@ -63,6 +67,9 @@ const baseStyles = StyleSheet.create({
   beside: {
     flexDirection: 'row',
     gap: SIDE_PANEL_GAP,
+  },
+  unmeasured: {
+    opacity: 0,
   },
   block: {
     alignItems: 'center',

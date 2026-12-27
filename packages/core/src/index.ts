@@ -15,3 +15,4 @@ export * from './TemporalNavigator';
 export * from './AnimatedProgressBar';
 export * from './HexagramCard';
 export * from './HexagramDetailView';
+export * from './HeroList';

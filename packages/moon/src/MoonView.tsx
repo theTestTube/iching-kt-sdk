@@ -1,12 +1,19 @@
 import { useState } from 'react';
 import { View, Text, Pressable, Animated, StyleSheet, ScrollView } from 'react-native';
-import { KnowletContext, ActionableElement, getThemeColors, getAbstractColors, TemporalNavigator, AnimatedProgressBar, isOriginLanguage, HexagramCard, scaleValue, useScaledStyles } from '@iching-kt/core';
+import { KnowletContext, ActionableElement, getThemeColors, getAbstractColors, TemporalNavigator, AnimatedProgressBar, isOriginLanguage, HexagramCard, HeroList, scaleValue, useScaledStyles } from '@iching-kt/core';
 import type { TemporalNavigationState } from '@iching-kt/core';
 import type { MoonPhaseData, MoonPhaseId } from '@iching-kt/provider-moon-phase';
 import { PHASE_ORDER } from '@iching-kt/provider-moon-phase';
 import { getHexagram } from '@iching-kt/data-hexagrams';
 import { getTranslation } from './data';
 import { SlidingMoonHeader } from './SlidingMoonHeader';
+
+/**
+ * What the wide hero pane draws besides the sliding header, in dp at screen scale 1: its
+ * padding (12 above and below), the arrows row (30 and 16 below) and the two progress bars
+ * (6 + 6 and 12 + 20 below).
+ */
+const HERO_CHROME = 114;
 
 interface Props {
   context: KnowletContext;
@@ -120,9 +127,8 @@ export function MoonView({ context }: Props) {
 
     const { fadeAnim } = navigation;
 
-    return (
-      <ScrollView contentContainerStyle={[s.scrollContainer, { backgroundColor: colors.background }]}>
-
+    const renderHero = (maxHeight?: number) => (
+      <>
         {/* Sliding header carousel: trigram symbol + phase name */}
         <SlidingMoonHeader
           phaseId={phaseId}
@@ -131,6 +137,7 @@ export function MoonView({ context }: Props) {
           textColor={colors.text}
           textSecondaryColor={colors.textSecondary}
           scale={context.scale ?? 1}
+          maxHeight={maxHeight}
         />
 
         {/* Static navigation group: arrows, lunar day range, progress bars */}
@@ -209,7 +216,11 @@ export function MoonView({ context }: Props) {
             })}
           </View>
         </View>
+      </>
+    );
 
+    const list = (
+      <>
         {/* Lower fading section: details content */}
         <Animated.View style={[s.fadingSection, { opacity: fadeAnim }]}>
           <Text style={[s.description, { color: colors.textSecondary }]}>{info.description}</Text>
@@ -275,8 +286,20 @@ export function MoonView({ context }: Props) {
             </View>
           </View>
         </Animated.View>
+      </>
+    );
 
-      </ScrollView>
+    return (
+      <HeroList
+        backgroundColor={colors.background}
+        stackedHero={renderHero()}
+        stackedContentStyle={[s.scrollContainer, { backgroundColor: colors.background }]}
+        // The height left for the sliding header is the pane's less what is drawn under it.
+        hero={({ height }) => renderHero(Math.max(height - HERO_CHROME * (context.scale ?? 1), 1))}
+        list={list}
+        heroContentStyle={s.heroPane}
+        listContentStyle={s.listPane}
+      />
     );
   };
 
@@ -308,6 +331,19 @@ const styles = StyleSheet.create({
   },
   loading: {
     fontSize: 16,
+  },
+  heroPane: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+  },
+  listPane: {
+    flexGrow: 1,
+    alignItems: 'center',
+    paddingVertical: 24,
+    paddingHorizontal: 20,
   },
   fadingSection: {
     width: '100%',

@@ -2,12 +2,20 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  ScrollView,
   Pressable,
   StyleSheet,
 } from 'react-native';
-import { KnowletContext, getThemeColors, getAbstractColors, scaleValue, useScaledStyles } from '@iching-kt/core';
+import { KnowletContext, getThemeColors, getAbstractColors, fitToBox, HeroList, scaleValue, useScaledStyles, type FitOptions, type HeroBox } from '@iching-kt/core';
 import { YinYangId, YIN_YANG_ORDER, getTranslation, parseYinYangInput } from './data';
+
+/**
+ * The coloured header as a wide box's hero (#953): 176 dp tall at its reference (padding, a
+ * 72 dp glyph and the pinyin), grown or shrunk to the height the pane leaves it.
+ */
+const HERO_FIT: FitOptions = { reference: 176, min: 110, max: 300 };
+
+/** The pane around that header at screen scale 1: the toggle block, the header's margin and the end padding. */
+const HERO_CHROME = 123;
 
 interface Props {
   context: KnowletContext;
@@ -36,8 +44,22 @@ export function YinYangView({ context }: Props) {
     context.emitOutput('element', info.elementId);
   };
 
-  return (
-    <ScrollView style={[s.container, { backgroundColor: colors.background }]}>
+  const screenScale = context.scale ?? 1;
+
+  // The header fitted to the wide pane. The glyph is geometry and takes the fit alone; the
+  // pinyin and the padding take the screen scale on top.
+  const fitHero = ({ width, height }: HeroBox) => {
+    const free = Math.max(height - HERO_CHROME * screenScale, 1);
+    const { scale: fit } = fitToBox(width, free / screenScale, HERO_FIT);
+    return {
+      header: { paddingVertical: scaleValue(24 * fit, screenScale) },
+      chinese: { fontSize: 72 * fit },
+      pinyin: { fontSize: scaleValue(20 * fit, screenScale) },
+    };
+  };
+
+  const renderHero = (heroStyles?: ReturnType<typeof fitHero>) => (
+    <>
       {/* Toggle */}
       <View style={[s.toggle, { backgroundColor: colors.surface }]}>
         {YIN_YANG_ORDER.map((id) => {
@@ -65,13 +87,17 @@ export function YinYangView({ context }: Props) {
       </View>
 
       {/* Header */}
-      <View style={[s.header, { backgroundColor: aColor }]}>
-        <Text style={[s.headerChinese, { color: headerTextColor }]}>{info.chinese}</Text>
-        <Text style={[s.headerPinyin, { color: headerTextColor }]}>
+      <View style={[s.header, { backgroundColor: aColor }, heroStyles?.header]}>
+        <Text style={[s.headerChinese, { color: headerTextColor }, heroStyles?.chinese]}>{info.chinese}</Text>
+        <Text style={[s.headerPinyin, { color: headerTextColor }, heroStyles?.pinyin]}>
           {info.pinyin}
         </Text>
       </View>
+    </>
+  );
 
+  const list = (
+    <>
       {/* Description */}
       <View style={[s.section, { backgroundColor: colors.surface }]}>
         <Text style={[s.description, { color: colors.text }]}>{info.description}</Text>
@@ -123,12 +149,22 @@ export function YinYangView({ context }: Props) {
           </Text>
         </Pressable>
       </View>
-    </ScrollView>
+    </>
+  );
+
+  return (
+    <HeroList
+      backgroundColor={colors.background}
+      stackedHero={renderHero()}
+      hero={(box) => renderHero(fitHero(box))}
+      list={list}
+      heroContentStyle={s.heroPane}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  heroPane: { paddingBottom: 12 },
   toggle: {
     flexDirection: 'row',
     marginTop: 12,

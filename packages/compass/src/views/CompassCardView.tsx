@@ -41,7 +41,7 @@ function formatCoords(p: { latitude: number; longitude: number }): string {
  * Compass CardView — rotation-presence model (#66), two states:
  *  live:     a `rotation` situation is present → stable current-heading trigram
  *            + N orbits (inside rotating layer, no counter-rotation → feet toward center)
- *            + ^ fixed at 12 o'clock outside rotating layer (device front)
+ *            + ^ fixed at 12 o'clock outside rotating layer (top of the screen)
  *            + heading readout.
  *  degraded: no `rotation` situation → heading-less, north-up static rose (US 22).
  *            Default Kan (☵ / N) trigram, no needle, no heading readout.
@@ -50,7 +50,7 @@ function formatCoords(p: { latitude: number; longitude: number }): string {
  *   → At heading=0: N at top (feet toward center = downward) ✓
  *   → At heading=90: container rotates -90° → N moves to 9 o'clock (feet still toward center) ✓
  *
- * ^ is OUTSIDE rotating layer, absolutely positioned at 12 o'clock → always device front.
+ * ^ is OUTSIDE rotating layer, absolutely positioned at 12 o'clock → always the top of the screen.
  */
 export function CompassCardView({ context, compact }: KnowletCardViewProps) {
   const s = useScaledStyles(styles, context.scale ?? 1);
@@ -167,7 +167,7 @@ export function CompassCardView({ context, compact }: KnowletCardViewProps) {
           </Animated.View>
         )}
 
-        {/* ── ^ fixed at device front (outside rotating layer, translateY to orbit) ── */}
+        {/* ── ^ fixed at the top of the screen (outside rotating layer, translateY to orbit) ── */}
         {hasRotation && (
           <Text
             style={[

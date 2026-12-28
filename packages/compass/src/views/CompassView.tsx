@@ -120,7 +120,7 @@ export function CompassView({ context }: Props) {
   const nTop = center - orbitR - nFontSize;
   const nLeft = center - nFontSize * 0.4;
 
-  // ^ indicator layout (FIXED at 12 o'clock, outside rotating layer = device front)
+  // ^ indicator layout (FIXED at 12 o'clock, outside rotating layer = top of the screen)
   const caretFontSize = roseSize * 0.06;
   const caretTop = center - orbitR - caretFontSize;
   const caretLeft = center - caretFontSize * 0.38;
@@ -188,7 +188,7 @@ export function CompassView({ context }: Props) {
             </Text>
           </Animated.View>
 
-          {/* ── ^ fixed at 12 o'clock (device front, outside rotating layer) ── */}
+          {/* ── ^ fixed at 12 o'clock (top of the screen, outside rotating layer) ── */}
           <Text
             style={[
               s.orbitCaret,

@@ -1,5 +1,5 @@
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { KnowletContext, ActionableElement, getThemeColors, getTranslationSourceForLanguage, isOriginLanguage, useScaledStyles } from '@iching-kt/core';
+import { View, Text, StyleSheet } from 'react-native';
+import { KnowletContext, ActionableElement, getThemeColors, getTranslationSourceForLanguage, isOriginLanguage, useScaledStyles, HeroList, fitHexagramHero, type HeroBox } from '@iching-kt/core';
 import { getHexagram, getHexagramTranslationBySource, TranslationSource, HexagramLineText } from '@iching-kt/data-hexagrams';
 
 interface Props {
@@ -90,26 +90,33 @@ export function HexagramView({ context }: Props) {
     ? getLinesToShow(translation.lines, parsed.changingLines)
     : null;
 
-  return (
-    <ScrollView contentContainerStyle={[s.scrollContent, { backgroundColor: colors.background }]}>
-      <View style={s.heroSection}>
-        <Text style={[s.unicode, { color: colors.text }]}>{hexagram.unicode}</Text>
+  // In a short wide pane (`compact`) the figure and trigrams come first, side by side, so no wrapped text
+  // below them can push the trigrams out of view.
+  const renderHero = (fit?: ReturnType<typeof fitHexagramHero>) => {
+    const compact = fit?.compact ?? false;
+    const unicode = <Text style={[s.unicode, { color: colors.text }, fit?.unicode]}>{hexagram.unicode}</Text>;
+    const chinese = !hideOriginRef && (
+      <Text style={[s.chinese, { color: colors.text }, fit?.chinese]}>{hexagram.chinese}</Text>
+    );
+    const pinyin = !hideOriginRef && (
+      <Text style={[s.pinyin, { color: colors.textSecondary }]}>{hexagram.pinyin}</Text>
+    );
+    const names = (
+      <>
         <Text style={[s.number, { color: colors.textTertiary }]}>#{hexagram.number}</Text>
         <Text style={[s.name, { color: colors.text }]}>{translation.name}</Text>
         <Text style={[s.translationSource, { color: colors.textTertiary }]}>
           {translationSource === 'zhouyi' ? '周易 Zhouyi' : 'James Legge (1882)'}
         </Text>
-      </View>
-      {!hideOriginRef && (
-          <Text style={[s.chinese, { color: colors.text }]}>{hexagram.chinese}</Text>
-      )}
-      {!hideOriginRef && (
-          <Text style={[s.pinyin, { color: colors.textSecondary }]}>{hexagram.pinyin}</Text>
-      )}
-      <Text style={[s.meaning, { color: colors.textSecondary }]}>{translation.meaning}</Text>
-
-      {/* Actionable trigrams */}
-      <View style={s.trigramRow}>
+      </>
+    );
+    const meaning = (
+      <Text style={[s.meaning, { color: colors.textSecondary }, compact && s.meaningCompact]}>
+        {translation.meaning}
+      </Text>
+    );
+    const trigrams = (
+      <View style={[s.trigramRow, compact && s.trigramRowCompact]}>
         <ActionableElement
           scale={context.scale ?? 1}
           outputType="trigram"
@@ -119,7 +126,7 @@ export function HexagramView({ context }: Props) {
           onLongPress={() => handleTrigramLongPress(hexagram.upperTrigram)}
           isActive={false}
           colorScheme={context.colorScheme}
-          style={s.trigramBox}
+          style={compact ? [s.trigramBox, s.trigramBoxCompact] : s.trigramBox}
         >
           <Text style={[s.trigramLabel, { color: colors.textTertiary }]}>
             {context.language === 'es' ? 'Superior' : 'Upper'}
@@ -137,7 +144,7 @@ export function HexagramView({ context }: Props) {
           onLongPress={() => handleTrigramLongPress(hexagram.lowerTrigram)}
           isActive={false}
           colorScheme={context.colorScheme}
-          style={s.trigramBox}
+          style={compact ? [s.trigramBox, s.trigramBoxCompact] : s.trigramBox}
         >
           <Text style={[s.trigramLabel, { color: colors.textTertiary }]}>
             {context.language === 'es' ? 'Inferior' : 'Lower'}
@@ -146,7 +153,38 @@ export function HexagramView({ context }: Props) {
           <Text style={[s.trigramValue, { color: colors.text }]}>{hexagram.lowerTrigram}</Text>
         </ActionableElement>
       </View>
+    );
 
+    return compact ? (
+      <>
+        <View style={s.figureRow}>
+          <View testID="hexagram-figure" style={s.figure}>
+            {unicode}
+            {chinese}
+          </View>
+          {trigrams}
+        </View>
+        <View style={s.heroSection}>{names}</View>
+        {pinyin}
+        {meaning}
+      </>
+    ) : (
+      <>
+        <View testID="hexagram-figure" style={s.heroSection}>
+          {unicode}
+          {names}
+        </View>
+        {chinese}
+        {pinyin}
+        {meaning}
+        {/* Actionable trigrams */}
+        {trigrams}
+      </>
+    );
+  };
+
+  const list = (
+    <>
       <View style={s.section}>
         <Text style={[s.sectionTitle, { color: colors.textTertiary }]}>
           {context.language === 'es' ? 'El Dictamen' : 'The Judgment'}
@@ -183,7 +221,19 @@ export function HexagramView({ context }: Props) {
         <Text style={[s.binaryLabel, { color: colors.textTertiary }]}>Binary</Text>
         <Text style={[s.binaryValue, { color: colors.text }]}>{hexagram.binary}</Text>
       </View>
-    </ScrollView>
+    </>
+  );
+
+  return (
+    <HeroList
+      backgroundColor={colors.background}
+      stackedHero={renderHero()}
+      stackedContentStyle={[s.scrollContent, { backgroundColor: colors.background }]}
+      hero={(box: HeroBox) => renderHero(fitHexagramHero(box, context.scale ?? 1))}
+      list={list}
+      heroContentStyle={s.heroPane}
+      listContentStyle={s.scrollContent}
+    />
   );
 }
 
@@ -200,6 +250,33 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 40,
     alignItems: 'center',
+  },
+  heroPane: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 12,
+  },
+  figureRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  figure: {
+    alignItems: 'center',
+  },
+  meaningCompact: {
+    marginBottom: 8,
+  },
+  trigramRowCompact: {
+    gap: 8,
+    marginBottom: 0,
+  },
+  trigramBoxCompact: {
+    paddingVertical: 4,
+    paddingHorizontal: 8,
   },
   heroSection: {
     alignItems: 'center',

@@ -79,3 +79,37 @@ export function fitToBox(measuredWidth: number, measuredHeight: number, options:
   const sides = [measuredWidth, measuredHeight].filter(valid);
   return fitToWidth(sides.length ? Math.min(...sides) : NaN, options);
 }
+
+/** The hexagram detail's glyph block at its reference: the 140 dp figure and the Chinese under it. */
+const HEXAGRAM_GLYPHS = 190;
+
+/** The hero pane under this height, at screen scale 1, sets the trigrams beside the figure. */
+const HEXAGRAM_STACKED_HEIGHT = 460;
+
+/** What the rest of the hero (names, meaning, padding) takes at screen scale 1, in each arrangement. */
+const HEXAGRAM_STACKED_TEXT = 330;
+const HEXAGRAM_COMPACT_TEXT = 170;
+
+/**
+ * The detail's wide hero pane (#954): the figure and the trigrams stay in view without scrolling.
+ * A short pane, a phone in landscape, is `compact`: the trigrams go beside the figure. The glyphs
+ * are geometry and take the fit alone; the text around them keeps the screen scale and is never
+ * shrunk. Where it still does not fit (a larger OS font), the pane scrolls.
+ */
+export function fitHexagramHero(
+  { width, height }: { width: number; height: number },
+  screenScale: number,
+) {
+  const compact = height < HEXAGRAM_STACKED_HEIGHT * screenScale;
+  const text = (compact ? HEXAGRAM_COMPACT_TEXT : HEXAGRAM_STACKED_TEXT) * screenScale;
+  const { scale } = fitToBox(width, Math.max(height - text, 1), {
+    reference: HEXAGRAM_GLYPHS,
+    min: HEXAGRAM_GLYPHS * 0.45,
+    max: HEXAGRAM_GLYPHS * (compact ? 0.8 : 1.3),
+  });
+  return {
+    compact,
+    unicode: { fontSize: 120 * scale, lineHeight: 140 * scale },
+    chinese: { fontSize: 48 * scale, marginTop: -8 * scale },
+  };
+}

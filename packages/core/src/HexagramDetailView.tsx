@@ -1,10 +1,12 @@
-import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useEffect } from 'react';
 import { BackHandler } from 'react-native';
 import type { KnowletContext } from './types';
 import { ActionableElement } from './ActionableElement';
 import { getThemeColors } from './theme';
 import { useScaledStyles } from './scale';
+import { HeroList, type HeroBox } from './HeroList';
+import { fitHexagramHero } from './fit';
 import { getTranslationSourceForLanguage } from './translations';
 import { getHexagram, getHexagramTranslationBySource, type TranslationSource } from '@iching-kt/data-hexagrams';
 
@@ -58,6 +60,110 @@ export function HexagramDetailView({ context, hexagramNumber }: Props) {
     context.showKnowletSelector('trigram', trigramId);
   };
 
+  // In a short wide pane (`compact`) the figure and trigrams come first, side by side, so no wrapped text
+  // below them can push the trigrams out of view.
+  const renderHero = (fit?: ReturnType<typeof fitHexagramHero>) => {
+    const compact = fit?.compact ?? false;
+    const unicode = <Text style={[s.unicode, { color: colors.text }, fit?.unicode]}>{hexagram.unicode}</Text>;
+    const chinese = <Text style={[s.chinese, { color: colors.text }, fit?.chinese]}>{hexagram.chinese}</Text>;
+    const pinyin = <Text style={[s.pinyin, { color: colors.textSecondary }]}>{hexagram.pinyin}</Text>;
+    const names = (
+      <>
+        <Text style={[s.name, { color: colors.text }]}>{translation.name}</Text>
+        <Text style={[s.meaning, { color: colors.textSecondary }, compact && s.meaningCompact]}>
+          {translation.meaning}
+        </Text>
+      </>
+    );
+    const trigrams = (
+      <View style={[s.trigramRow, compact && s.trigramRowCompact]}>
+        <ActionableElement
+          scale={context.scale ?? 1}
+          outputType="trigram"
+          value={hexagram.upperTrigram}
+          label={`Upper trigram: ${hexagram.upperTrigram}`}
+          onPress={() => handleTrigramPress(hexagram.upperTrigram)}
+          onLongPress={() => handleTrigramLongPress(hexagram.upperTrigram)}
+          isActive={false}
+          colorScheme={context.colorScheme}
+          style={compact ? [s.trigramBox, s.trigramBoxCompact] : s.trigramBox}
+        >
+          <Text style={[s.trigramLabel, { color: colors.textTertiary }]}>
+            {context.language === 'es' ? 'Superior' : 'Upper'}
+          </Text>
+          <Text style={[s.trigramSymbol, { color: colors.text }]}>{TRIGRAM_SYMBOLS[hexagram.upperTrigram]}</Text>
+          <Text style={[s.trigramValue, { color: colors.text }]}>{hexagram.upperTrigram}</Text>
+        </ActionableElement>
+
+        <ActionableElement
+          scale={context.scale ?? 1}
+          outputType="trigram"
+          value={hexagram.lowerTrigram}
+          label={`Lower trigram: ${hexagram.lowerTrigram}`}
+          onPress={() => handleTrigramPress(hexagram.lowerTrigram)}
+          onLongPress={() => handleTrigramLongPress(hexagram.lowerTrigram)}
+          isActive={false}
+          colorScheme={context.colorScheme}
+          style={compact ? [s.trigramBox, s.trigramBoxCompact] : s.trigramBox}
+        >
+          <Text style={[s.trigramLabel, { color: colors.textTertiary }]}>
+            {context.language === 'es' ? 'Inferior' : 'Lower'}
+          </Text>
+          <Text style={[s.trigramSymbol, { color: colors.text }]}>{TRIGRAM_SYMBOLS[hexagram.lowerTrigram]}</Text>
+          <Text style={[s.trigramValue, { color: colors.text }]}>{hexagram.lowerTrigram}</Text>
+        </ActionableElement>
+      </View>
+    );
+
+    return compact ? (
+      <>
+        <View style={s.figureRow}>
+          <View testID="hexagram-figure" style={s.figure}>
+            {unicode}
+            {chinese}
+          </View>
+          {trigrams}
+        </View>
+        <View style={s.figure}>{pinyin}</View>
+        {names}
+      </>
+    ) : (
+      <>
+        <View testID="hexagram-figure" style={s.heroSection}>
+          {unicode}
+          {chinese}
+          {pinyin}
+        </View>
+        {names}
+        {/* Actionable trigrams */}
+        {trigrams}
+      </>
+    );
+  };
+
+  const list = (
+    <>
+      <View style={s.section}>
+        <Text style={[s.sectionTitle, { color: colors.textTertiary }]}>
+          {context.language === 'es' ? 'El Dictamen' : 'The Judgment'}
+        </Text>
+        <Text style={[s.sectionText, { color: colors.text }]}>{translation.judgment}</Text>
+      </View>
+
+      <View style={s.section}>
+        <Text style={[s.sectionTitle, { color: colors.textTertiary }]}>
+          {context.language === 'es' ? 'La Imagen' : 'The Image'}
+        </Text>
+        <Text style={[s.sectionText, { color: colors.text }]}>{translation.image}</Text>
+      </View>
+
+      <View style={[s.binarySection, { borderTopColor: colors.border }]}>
+        <Text style={[s.binaryLabel, { color: colors.textTertiary }]}>Binary</Text>
+        <Text style={[s.binaryValue, { color: colors.text }]}>{hexagram.binary}</Text>
+      </View>
+    </>
+  );
+
   return (
     <View style={[s.wrapper, { backgroundColor: colors.background }]}>
       <View style={[s.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
@@ -70,74 +176,15 @@ export function HexagramDetailView({ context, hexagramNumber }: Props) {
         <Text style={[s.headerTitle, { color: colors.text }]}>#{hexagram.number}</Text>
       </View>
 
-      <ScrollView contentContainerStyle={s.scrollContent}>
-        <View style={s.heroSection}>
-          <Text style={[s.unicode, { color: colors.text }]}>{hexagram.unicode}</Text>
-          <Text style={[s.chinese, { color: colors.text }]}>{hexagram.chinese}</Text>
-          <Text style={[s.pinyin, { color: colors.textSecondary }]}>{hexagram.pinyin}</Text>
-        </View>
-
-        <Text style={[s.name, { color: colors.text }]}>{translation.name}</Text>
-        <Text style={[s.meaning, { color: colors.textSecondary }]}>{translation.meaning}</Text>
-
-        {/* Actionable trigrams */}
-        <View style={s.trigramRow}>
-          <ActionableElement
-            scale={context.scale ?? 1}
-            outputType="trigram"
-            value={hexagram.upperTrigram}
-            label={`Upper trigram: ${hexagram.upperTrigram}`}
-            onPress={() => handleTrigramPress(hexagram.upperTrigram)}
-            onLongPress={() => handleTrigramLongPress(hexagram.upperTrigram)}
-            isActive={false}
-            colorScheme={context.colorScheme}
-            style={s.trigramBox}
-          >
-            <Text style={[s.trigramLabel, { color: colors.textTertiary }]}>
-              {context.language === 'es' ? 'Superior' : 'Upper'}
-            </Text>
-            <Text style={[s.trigramSymbol, { color: colors.text }]}>{TRIGRAM_SYMBOLS[hexagram.upperTrigram]}</Text>
-            <Text style={[s.trigramValue, { color: colors.text }]}>{hexagram.upperTrigram}</Text>
-          </ActionableElement>
-
-          <ActionableElement
-            scale={context.scale ?? 1}
-            outputType="trigram"
-            value={hexagram.lowerTrigram}
-            label={`Lower trigram: ${hexagram.lowerTrigram}`}
-            onPress={() => handleTrigramPress(hexagram.lowerTrigram)}
-            onLongPress={() => handleTrigramLongPress(hexagram.lowerTrigram)}
-            isActive={false}
-            colorScheme={context.colorScheme}
-            style={s.trigramBox}
-          >
-            <Text style={[s.trigramLabel, { color: colors.textTertiary }]}>
-              {context.language === 'es' ? 'Inferior' : 'Lower'}
-            </Text>
-            <Text style={[s.trigramSymbol, { color: colors.text }]}>{TRIGRAM_SYMBOLS[hexagram.lowerTrigram]}</Text>
-            <Text style={[s.trigramValue, { color: colors.text }]}>{hexagram.lowerTrigram}</Text>
-          </ActionableElement>
-        </View>
-
-        <View style={s.section}>
-          <Text style={[s.sectionTitle, { color: colors.textTertiary }]}>
-            {context.language === 'es' ? 'El Dictamen' : 'The Judgment'}
-          </Text>
-          <Text style={[s.sectionText, { color: colors.text }]}>{translation.judgment}</Text>
-        </View>
-
-        <View style={s.section}>
-          <Text style={[s.sectionTitle, { color: colors.textTertiary }]}>
-            {context.language === 'es' ? 'La Imagen' : 'The Image'}
-          </Text>
-          <Text style={[s.sectionText, { color: colors.text }]}>{translation.image}</Text>
-        </View>
-
-        <View style={[s.binarySection, { borderTopColor: colors.border }]}>
-          <Text style={[s.binaryLabel, { color: colors.textTertiary }]}>Binary</Text>
-          <Text style={[s.binaryValue, { color: colors.text }]}>{hexagram.binary}</Text>
-        </View>
-      </ScrollView>
+      <HeroList
+        backgroundColor={colors.background}
+        stackedHero={renderHero()}
+        stackedContentStyle={s.scrollContent}
+        hero={(box: HeroBox) => renderHero(fitHexagramHero(box, context.scale ?? 1))}
+        list={list}
+        heroContentStyle={s.heroPane}
+        listContentStyle={s.scrollContent}
+      />
     </View>
   );
 }
@@ -185,6 +232,32 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 20,
     paddingBottom: 40,
+  },
+  heroPane: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: 12,
+  },
+  figureRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  figure: {
+    alignItems: 'center',
+  },
+  meaningCompact: {
+    marginBottom: 8,
+  },
+  trigramRowCompact: {
+    gap: 8,
+    marginBottom: 0,
+  },
+  trigramBoxCompact: {
+    paddingVertical: 4,
+    paddingHorizontal: 8,
   },
   heroSection: {
     alignItems: 'center',

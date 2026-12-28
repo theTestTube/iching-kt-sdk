@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRotationProvider, calculateHeading } from '../provider';
-import type { ExpoMagnetometer } from '../types';
+import { correctHeadingForDisplayRotation } from '../index';
+import type { DisplayRotation, ExpoMagnetometer } from '../types';
 
 // --- heading normalization ---
 
@@ -118,5 +119,71 @@ describe('createRotationProvider', () => {
   it('default update interval is 100ms', () => {
     createRotationProvider({ expoMagnetometer: mag.mock }).subscribe(() => {});
     expect(mag.mock.setUpdateInterval).toHaveBeenCalledWith(100);
+  });
+});
+
+// --- display rotation ---
+
+// Field vectors in the device's own axes, which do not turn with the screen.
+// At rotation 90 the device is turned counter-clockwise, so the screen top is its +x side.
+const SCREEN_TOP_NORTH: Array<[DisplayRotation, number, number]> = [
+  [0, 0, 1],
+  [90, 1, 0],
+  [180, 0, -1],
+  [270, -1, 0],
+];
+const SCREEN_TOP_EAST: Array<[DisplayRotation, number, number]> = [
+  [0, -1, 0],
+  [90, 0, 1],
+  [180, 1, 0],
+  [270, 0, -1],
+];
+
+/** Distance on the circle, so that 359.999 counts as 0. */
+const apart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+
+describe('createRotationProvider with a display rotation', () => {
+  const headingAt = (rotation: DisplayRotation, x: number, y: number) => {
+    const mag = makeMagnetometer();
+    const provider = createRotationProvider({
+      expoMagnetometer: mag.mock,
+      getDisplayRotation: () => rotation,
+    });
+    provider.subscribe(() => {});
+    mag.emit({ x, y, z: 0 });
+    return provider.getCurrentData().heading;
+  };
+
+  it.each(SCREEN_TOP_NORTH)('rotation %i: screen top to the north reads 0°', (rotation, x, y) => {
+    expect(apart(headingAt(rotation, x, y), 0)).toBeLessThan(0.01);
+  });
+
+  it.each(SCREEN_TOP_EAST)('rotation %i: screen top to the east reads 90°', (rotation, x, y) => {
+    expect(apart(headingAt(rotation, x, y), 90)).toBeLessThan(0.01);
+  });
+
+  it('reads the rotation at each sample, so a turn mid-subscription is picked up', () => {
+    const mag = makeMagnetometer();
+    let rotation: DisplayRotation = 0;
+    const provider = createRotationProvider({
+      expoMagnetometer: mag.mock,
+      getDisplayRotation: () => rotation,
+    });
+    provider.subscribe(() => {});
+
+    mag.emit({ x: 0, y: 1, z: 0 });
+    expect(apart(provider.getCurrentData().heading, 0)).toBeLessThan(0.01);
+
+    rotation = 90;
+    mag.emit({ x: 0, y: 1, z: 0 });
+    expect(apart(provider.getCurrentData().heading, 90)).toBeLessThan(0.01);
+  });
+});
+
+describe('correctHeadingForDisplayRotation', () => {
+  it('adds the rotation and stays in 0–359', () => {
+    expect(correctHeadingForDisplayRotation(350, 90)).toBe(80);
+    expect(correctHeadingForDisplayRotation(90, 270)).toBe(0);
+    expect(correctHeadingForDisplayRotation(10, 0)).toBe(10);
   });
 });

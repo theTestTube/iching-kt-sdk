@@ -1,2 +1,2 @@
-export { createRotationProvider, calculateHeading } from './provider';
-export type { RotationData, ExpoMagnetometer, RotationProviderConfig } from './types';
+export { createRotationProvider, calculateHeading, correctHeadingForDisplayRotation } from './provider';
+export type { RotationData, ExpoMagnetometer, RotationProviderConfig, DisplayRotation } from './types';
